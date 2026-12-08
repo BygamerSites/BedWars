@@ -92,7 +92,7 @@ canvas{display:block;width:100vw;height:100vh}
 <button id="fullscreenToggle" class="audio-toggle" onclick="toggleFullscreen()">Tela cheia</button>
   <button onclick="start(1)">1 Jogador</button>
   <button id="bSplit" onclick="start(2)">Tela Dividida (2 jogadores)</button>
-  <button onclick="playOnline()">Jogar Online (sala pública)</button>
+  <button id="bPublicOnline" onclick="playOnline()">Jogar Online (sala pública)</button>
   <small>Todos entram na mesma sala. Quem entrar primeiro vira anfitrião e precisa manter o jogo aberto; amigos entram antes do início da partida.</small>
   <button onclick="hostGame()">Multiplayer LAN: Criar Sala (Host)</button>
   <button onclick="joinGame()">Multiplayer LAN: Entrar na Sala</button>
@@ -440,26 +440,27 @@ function updRoom(){const n=players.filter(p=>!p.dummy).length;$('room').textCont
 function mkPuppet(pid,team){const p=new Pl(team||0);p.remote=true;p.pid=pid;p.pos.set(0,LOBBY_Y+1,3.5);p.tpos.copy(p.pos);return p}
 
 function rndCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ';let s='';for(let i=0;i<4;i++)s+=A[Math.random()*A.length|0];return s}
-const PUBLIC_ROOM_ID='badwars-global-lobby-v1';
+const PUBLIC_ROOM_ID='badwars-bygamersites-59bdf311eb9f41ea';
+function setPublicButton(label,disabled){const b=$('bPublicOnline');if(b){b.textContent=label;b.disabled=!!disabled}}
 function playOnline(){
   if(typeof Peer==='undefined'){alert('PeerJS não carregou (é preciso internet para o CDN e a sinalização).');return}
-  start(1);net.mode='host';let pr;
-  try{pr=new Peer(PUBLIC_ROOM_ID,{debug:0})}catch(e){alert('Não foi possível conectar à sala online.');location.reload();return}
-  net.peer=pr;let hosting=false,joining=false;
-  pr.on('open',()=>{hosting=true;net.code='PÚBLICA';updRoom();toast('Sala pública aberta. Aguarde seus amigos entrarem.')});
+  net.mode='connecting';setPublicButton('Conectando à sala pública...',true);let pr;
+  try{pr=new Peer(PUBLIC_ROOM_ID,{debug:0})}catch(e){net.mode='solo';setPublicButton('Jogar Online (sala pública)',false);alert('Não foi possível conectar à sala online.');return}
+  net.peer=pr;let decided=false;
+  pr.on('open',()=>{if(decided)return;decided=true;net.mode='host';start(1);net.code='PÚBLICA';updRoom();toast('Sala pública aberta. Aguarde seus amigos entrarem.')});
   pr.on('connection',onHostConn);
-  pr.on('error',e=>{
-    if(e.type==='unavailable-id'&&!hosting&&!joining){joining=true;try{pr.destroy()}catch(x){}setTimeout(()=>joinPublicRoom(0),400)}
-    else if(!joining)toast('Erro de rede: '+e.type)
+  pr.on('error',e=>{if(decided)return;decided=true;try{pr.destroy()}catch(x){}
+    if(e.type==='unavailable-id'){net.peer=null;setPublicButton('Entrando na sala pública...',true);setTimeout(()=>joinPublicRoom(0),400)}
+    else{net.mode='solo';net.peer=null;setPublicButton('Jogar Online (sala pública)',false);alert('Erro ao conectar à sala pública: '+e.type)}
   });
 }
 function joinPublicRoom(attempt){
-  if(attempt>=6){alert('Não foi possível entrar na sala pública. Tente novamente em instantes.');location.reload();return}
+  if(attempt>=6){net.mode='solo';net.peer=null;net.conn=null;setPublicButton('Jogar Online (sala pública)',false);alert('Não foi possível entrar na sala pública. Tente novamente em instantes.');return}
   let pr;try{pr=new Peer({debug:0})}catch(e){setTimeout(()=>joinPublicRoom(attempt+1),700);return}
   net.peer=pr;let done=false,timer;
   const retry=()=>{if(done)return;done=true;clearTimeout(timer);try{pr.destroy()}catch(e){}setTimeout(()=>joinPublicRoom(attempt+1),700)};
   timer=setTimeout(retry,5000);
-  pr.on('error',e=>{if(!done){if(attempt<5)retry();else{done=true;clearTimeout(timer);alert('Erro de rede: '+e.type);location.reload()}}});
+  pr.on('error',e=>{if(!done){if(attempt<5)retry();else{done=true;clearTimeout(timer);net.mode='solo';net.peer=null;net.conn=null;setPublicButton('Jogar Online (sala pública)',false);alert('Erro de rede ao entrar na sala pública: '+e.type)}}});
   pr.on('open',()=>{
     const c=pr.connect(PUBLIC_ROOM_ID,{serialization:'json',reliable:true});
     c.on('open',()=>{net.conn=c});
@@ -499,7 +500,7 @@ function joinGame(){
     c.on('open',()=>{net.conn=c});
     c.on('data',m=>{if(m.t==='welcome'&&!ok){ok=1;beginClient(m,code)}else if(m.t==='full')fail('Sala cheia ou partida já iniciada.');else if(ok)onClientMsg(m)});
     c.on('close',()=>{if(ok){alert('Conexão com o host perdida.');running=false;location.reload()}})})}
-function beginClient(m,code){MAPSEL=m.map||4;MAPTHEME=m.theme||'classic';start(1);net.mode='client';net.code=code;net.pid=m.pid;locals[0].pid=m.pid;m.roster.forEach(r=>mkPuppet(r.pid,r.team));updRoom()}
+function beginClient(m,code){MAPSEL=m.map||4;MAPTHEME=m.theme||'classic';net.mode='client';net.code=code;net.pid=m.pid;start(1);locals[0].pid=m.pid;m.roster.forEach(r=>mkPuppet(r.pid,r.team));updRoom()}
 
 // Mensagens: cliente -> host
 function onHostMsg(conn,m){const p=byPid(conn.pid);if(!p)return;
