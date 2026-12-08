@@ -63,6 +63,19 @@ canvas{display:block;width:100vw;height:100vh}
 #ibtn{font-size:clamp(24px,5vw,42px);letter-spacing:3px;text-shadow:0 4px 16px #000;background:#0a172cbb;border:2px solid #d4c091;border-radius:10px;padding:24px 30px;box-shadow:0 12px 45px #0008}
 #ibtn span{font-size:14px;letter-spacing:2px;color:#e8d7ae}
 @media(max-width:700px){#menu{background:linear-gradient(180deg,rgba(5,14,28,.80),rgba(5,14,28,.96));overflow:auto;padding:12px;gap:7px}#menu small{font-size:10px}.themes{gap:4px}#menu .theme-btn{font-size:10px;padding:7px 8px}#menu button{font-size:13px;padding:8px 12px}}
+
+/* Controles de toque: botões quadrados em estilo de inventário Minecraft. */
+#joy{left:22px;bottom:32px;width:124px;height:124px;border:4px solid #343434;border-radius:3px;background:linear-gradient(135deg,#ffffff50,#33333355);box-shadow:inset 3px 3px #ffffff55,inset -3px -3px #0008}
+#joy:after{content:'ANDAR';position:absolute;left:0;right:0;bottom:-23px;text-align:center;font:bold 10px monospace;color:#fff;text-shadow:1px 1px #000}
+#knob{border:3px solid #353535;border-radius:3px;background:linear-gradient(#d0d0d0,#777);box-shadow:inset 2px 2px #fff8,inset -2px -2px #333}
+.tb{white-space:pre-line}
+.tb{position:fixed;z-index:7;width:76px;height:68px;padding:3px;border:3px solid #353535;border-top-color:#e0e0e0;border-left-color:#aaa;border-radius:2px;background:linear-gradient(#858585,#626262);box-shadow:inset 2px 2px #fff6,inset -2px -2px #3f3f3f,0 4px #262626;color:#fff;font:bold 12px monospace;line-height:1.05;text-align:center;text-shadow:1px 1px #222;display:flex;align-items:center;justify-content:center;touch-action:none;-webkit-tap-highlight-color:transparent}
+.tb.active{transform:translateY(3px);background:linear-gradient(#c0a24f,#826b31);box-shadow:inset 2px 2px #f8e6a0,inset -2px -2px #55451f,0 1px #262626}
+.tb.jump{right:14px;bottom:25px}.tb.sneak{right:98px;bottom:25px}
+.tb.interact{left:50%;bottom:112px;width:min(190px,48vw);height:54px;transform:translateX(-50%);font-size:14px}
+.tb.interact.active{transform:translate(-50%,3px)}
+.mobileHelp{display:none!important}
+@media(pointer:coarse){#menu .mobileHelp{display:block!important}}
 </style></head><body>
 <canvas id="cv"></canvas><canvas id="mapPreview" aria-hidden="true"></canvas>
 <div id="intro"><div id="ibtn">BAD WARS<br><span>CLIQUE PARA ENTRAR</span></div></div><div id="teamsel"></div><div id="toast"></div><div id="sb"></div><div id="room"></div><div id="warn"></div><div id="win"></div>
@@ -83,6 +96,7 @@ canvas{display:block;width:100vw;height:100vh}
   <small>Todos entram na mesma sala. Quem entrar primeiro vira anfitrião e precisa manter o jogo aberto; amigos entram antes do início da partida.</small>
   <button onclick="hostGame()">Multiplayer LAN: Criar Sala (Host)</button>
   <button onclick="joinGame()">Multiplayer LAN: Entrar na Sala</button>
+  <small class="mobileHelp">Celular: joystick esquerdo para andar · botões Pular/Agachar · arraste a tela para olhar · toque para atacar/usar/colocar · segure para quebrar · aproxime-se do aldeão e toque em Interagir.</small>
   <small>PC: WASD andar · W duas vezes ou Ctrl correr · Espaço pular · Shift agachar · Mouse esq. bater/quebrar · Mouse dir. colocar/usar/defender · 1-3 hotbar<br>
   Split: P1 WASD+Espaço+F bater+G usar+E loja · P2 Setas+Enter+K bater+L usar+O loja, olhar: U/I (lado) Y/H (cima/baixo), hotbar [ ]<br>
   Aperte o botão vermelho brilhante no lobby para iniciar. Compre na Loja (E/O ou clique direito no NPC) e proteja sua cama!<br>🎮 Xbox 360: analógico esq. andar · direito olhar · A pular · B agachar · clicar no analógico esq. correr · RT bater/quebrar · LT usar/colocar/esticar arco · LB/RB trocar item · Y espada · X loja (na loja: D-pad + A, LB/RB troca aba, B fecha). Com 1 controle em tela dividida, ele fica com o P2.<br>🏹 Arco: segure o botão de usar para esticar e solte para atirar (compre na aba Arco da loja).</small><small id="gpst">🎮 Controle: aperte um botão para detectar</small>
@@ -291,23 +305,30 @@ addEventListener('mousemove',e=>{if(running&&document.pointerLockElement===cv&&l
 cv.addEventListener('click',()=>{if(running&&!isTouch){goFS();cv.requestPointerLock()}});
 
 /* ---------- Entrada: celular (joystick virtual, deslizar para olhar, botões) ---------- */
-const tj={x:0,y:0},tb={jump:0,hit:0,use:0,sneak:0};
-function initTouch(){$('touch').style.display='block';const joy=$('joy'),kn=$('knob');let jid=null,lid=null,lx=0,ly=0;
-  const mvJ=c=>{const r=joy.getBoundingClientRect();let x=(c.clientX-r.left-60)/50,y=(c.clientY-r.top-60)/50;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}tj.x=x;tj.y=y;kn.style.left=40+x*40+'px';kn.style.top=40+y*40+'px'};
-  joy.addEventListener('touchstart',e=>{jid=e.changedTouches[0].identifier;mvJ(e.changedTouches[0])});
-  joy.addEventListener('touchmove',e=>{for(const c of e.changedTouches)if(c.identifier===jid)mvJ(c)});
-  joy.addEventListener('touchend',e=>{tj.x=tj.y=0;kn.style.left=kn.style.top='40px';jid=null});
-  cv.addEventListener('touchstart',e=>{for(const c of e.changedTouches)if(lid===null){lid=c.identifier;lx=c.clientX;ly=c.clientY}});
-  cv.addEventListener('touchmove',e=>{for(const c of e.changedTouches)if(c.identifier===lid){const p=locals[0];p.yaw-=(c.clientX-lx)*.006;p.pitch=Math.max(-1.5,Math.min(1.5,p.pitch-(c.clientY-ly)*.006));lx=c.clientX;ly=c.clientY}});
-  cv.addEventListener('touchend',e=>{for(const c of e.changedTouches)if(c.identifier===lid)lid=null});
-  [['⤒ Pular','jump',20,60],['⚔ Bater','hit',20,150],['✋ Usar','use',100,110],['⇩ Agachar','sneak',100,40],['🛒 Loja','shop',20,235],['◀ Item','prev',185,40],['Item ▶','next',185,115]].forEach(([t,k,r,b])=>{
-    const d=document.createElement('div');d.className='tb';d.textContent=t;d.style.right=r+'px';d.style.bottom=b+'px';document.body.appendChild(d);
-    d.addEventListener('touchstart',e=>{e.preventDefault();if(k==='sneak'){tb.sneak^=1;d.style.background=tb.sneak?'#fffa':'#fff4'}else if(k==='shop')openShop(locals[0]);else if(k==='prev'||k==='next'){const p=locals[0],n=p.hot.length;p.sel=(p.sel+(k==='next'?1:n-1))%n}else{tb[k]=1;d.style.background='#fff9'}});
-    d.addEventListener('touchend',e=>{if(k!=='sneak'&&k!=='shop'&&k!=='prev'&&k!=='next'){tb[k]=0;d.style.background='#fff4'}});d.addEventListener('touchcancel',e=>{if(tb[k]!==undefined&&k!=='sneak'){tb[k]=0;d.style.background='#fff4'}})})}
+const tj={x:0,y:0},tb={jump:0,mine:0,bowHold:0,sneak:0,tap:''};
+function nearbyVendor(p){if(!started||ended||!p||p.dead||p.shopOpen)return null;let best=null;
+  [[REG.shops[p.team],'Blocos'],[REG.upgrades[p.team],'Melhorias']].forEach(([v,tab])=>{if(!v||!v.pos)return;const d=Math.hypot(p.pos.x-v.pos[0],p.pos.z-v.pos[2]);if(d<=4.5&&(!best||d<best.d))best={tab,d}});return best}
+function updateTouchInteract(){const b=$('touchInteract');if(!b)return;const v=nearbyVendor(locals[0]);b.style.display=v?'flex':'none';if(v){b.dataset.tab=v.tab;b.textContent=v.tab==='Melhorias'?'✦ Melhorias':'🛒 Interagir'}}
+function initTouch(){$('touch').style.display='block';const joy=$('joy'),kn=$('knob');let jid=null,lid=null,lx=0,ly=0,sx=0,sy=0,pressedAt=0,moved=false,holdTimer=0;
+  const mvJ=c=>{const r=joy.getBoundingClientRect();let x=(c.clientX-r.left-r.width/2)/(r.width*.42),y=(c.clientY-r.top-r.height/2)/(r.height*.42);const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}tj.x=x;tj.y=y;kn.style.left=(r.width/2-20+x*r.width*.32)+'px';kn.style.top=(r.height/2-20+y*r.height*.32)+'px'};
+  joy.addEventListener('touchstart',e=>{e.preventDefault();jid=e.changedTouches[0].identifier;mvJ(e.changedTouches[0])},{passive:false});
+  joy.addEventListener('touchmove',e=>{for(const c of e.changedTouches)if(c.identifier===jid)mvJ(c)},{passive:false});
+  const endJoy=()=>{tj.x=tj.y=0;kn.style.left=kn.style.top=(joy.offsetWidth/2-20)+'px';jid=null};
+  joy.addEventListener('touchend',endJoy);joy.addEventListener('touchcancel',endJoy);
+  cv.addEventListener('touchstart',e=>{e.preventDefault();for(const c of e.changedTouches)if(lid===null){lid=c.identifier;lx=sx=c.clientX;ly=sy=c.clientY;pressedAt=performance.now();moved=false;tb.mine=tb.bowHold=0;
+    const id=lid;holdTimer=setTimeout(()=>{if(lid===id&&!moved){const item=(locals[0]&&locals[0].hot[locals[0].sel]||{}).id;if(item==='bow')tb.bowHold=1;else tb.mine=1}},320)}},{passive:false});
+  cv.addEventListener('touchmove',e=>{for(const c of e.changedTouches)if(c.identifier===lid){if(Math.hypot(c.clientX-sx,c.clientY-sy)>14){moved=true;clearTimeout(holdTimer);tb.mine=tb.bowHold=0}const p=locals[0];p.yaw-=(c.clientX-lx)*.006;p.pitch=Math.max(-1.5,Math.min(1.5,p.pitch-(c.clientY-ly)*.006));lx=c.clientX;ly=c.clientY}},{passive:false});
+  const endLook=e=>{for(const c of e.changedTouches)if(c.identifier===lid){const duration=performance.now()-pressedAt;clearTimeout(holdTimer);if(e.type==='touchend'&&!moved&&duration<320){const p=locals[0],item=(p&&p.hot[p.sel]||{}).id;tb.tap=item==='sword'||!item?'attack':item==='bow'?'bow':'use'}else if(e.type==='touchend'&&!moved&&duration>=320&&!tb.mine&&!tb.bowHold){const p=locals[0],item=(p&&p.hot[p.sel]||{}).id;if(item==='bow')bowFire(p,.4);else if(p)mineAt(p)}tb.mine=tb.bowHold=0;lid=null}};
+  cv.addEventListener('touchend',endLook);cv.addEventListener('touchcancel',endLook);
+  const mkButton=(id,label,kind)=>{const d=document.createElement('button');d.type='button';d.id=id;d.className='tb '+kind;d.textContent=label;d.setAttribute('aria-label',label.replace(/\n/g,' '));document.body.appendChild(d);
+    d.addEventListener('pointerdown',e=>{e.preventDefault();if(d.setPointerCapture)try{d.setPointerCapture(e.pointerId)}catch(x){};
+      if(kind==='jump'){tb.jump=1;d.classList.add('active')}else if(kind==='sneak'){tb.sneak^=1;d.classList.toggle('active',!!tb.sneak)}else if(kind==='interact'){const p=locals[0];if(p&&d.dataset.tab)openShop(p,d.dataset.tab)}});
+    const release=()=>{if(kind==='jump'){tb.jump=0;d.classList.remove('active')}};d.addEventListener('pointerup',release);d.addEventListener('pointercancel',release);d.addEventListener('lostpointercapture',release);return d};
+  mkButton('touchJump','▲\nPULAR','jump');mkButton('touchSneak','▼\nAGACHAR','sneak');mkButton('touchInteract','INTERAGIR','interact').style.display='none'}
 
 /* ---------- Atualização por jogador ---------- */
 function poll(p,i,dt){const m=KM[i],d=c=>keys[c]?1:0;
-  if(isTouch&&i===0){p.f=-tj.y;p.s=tj.x;p.jump=tb.jump;p.sneak=tb.sneak;p.hitH=tb.hit;p.useH=tb.use}
+  if(isTouch&&i===0){p.f=-tj.y;p.s=tj.x;p.jump=tb.jump;p.sneak=tb.sneak;p.hitH=tb.mine;p.useH=tb.bowHold;const action=tb.tap;tb.tap='';if(action==='attack'){const shop=started?npcHit(p.eye,p.dir,p.team):null,r=ray(p.eye,p.dir,5);if(shop||(r&&r.v.t==='btn'))useItem(p);else attack(p)}else if(action==='use')useItem(p);else if(action==='bow')bowFire(p,.45)}
   else{p.f=d(m.fw)-d(m.bk);p.s=d(m.rt)-d(m.lf);p.jump=d(m.jp);p.sneak=d(m.sn);p.hitH=d(m.hit)||(i===0&&mb[0]);p.useH=d(m.use)||(i===0&&mb[2]);
     if(i===1){p.yaw+=(d('KeyU')-d('KeyI'))*2*dt;p.pitch=Math.max(-1.5,Math.min(1.5,p.pitch+(d('KeyY')-d('KeyH'))*2*dt))}}
   gpApply(p,i,dt);sprintTick(p,i);
@@ -738,7 +759,7 @@ addEventListener('keydown',e=>{if(e.code==='Escape')locals.forEach(p=>{if(p.shop
 /* ---------- 15. Loop da Parte 2 (encadeado ao update da Parte 1) ---------- */
 const update0=update;
 update=function(dt){update0(dt);tick(dt)};
-function tick(dt){const host=net.mode!=='client',live=started&&!ended;
+function tick(dt){const host=net.mode!=='client',live=started&&!ended;if(isTouch)updateTouchInteract();
   players.forEach(p=>{p.sharp=teamUp[p.team].sharp;                                    // Espadas Afiadas para a equipe toda
     if(p.slow>0)p.slow-=dt;if(p.blind>0)p.blind-=dt;if(p.prot>0)p.prot-=dt;
     if(p.remote&&!p.dead&&p.seen)p.pos.lerp(p.tpos,Math.min(1,dt*18));                // suaviza jogadores remotos
