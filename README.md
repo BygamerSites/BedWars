@@ -6,9 +6,11 @@ Jogo 3D em HTML/Three.js baseado no arquivo enviado. O título exibido no jogo �
 
 Abra `index.html` por um servidor estático ou hospede os arquivos juntos. O jogo carrega Three.js e PeerJS por CDN, portanto precisa de internet para iniciar. Os sons locais ficam em `assets/audio/`; mantenha essa pasta ao lado do HTML. `bedwars.html` é uma cópia com o mesmo jogo para manter um nome de arquivo descritivo, enquanto `index.html` é a página inicial padrão de hospedagem.
 
-## Publicar no GitHub Pages
+## Jogar online
 
-O repositório já está público, mas o GitHub Pages ainda não está ativado. Para criar um link jogável, abra **Settings → Pages**, selecione a branch `main` e a pasta raiz (`/(root)`). Depois da publicação, o endereço será `https://BygamerSites.github.io/BedWars/`.
+O jogo está publicado em [bygamersites.github.io/BedWars](https://bygamersites.github.io/BedWars/). Clique em **Jogar Online (sala pública)**: a primeira pessoa vira anfitriã e as demais entram automaticamente na mesma sala, sem código. O anfitrião deve ficar conectado e os amigos precisam entrar antes do início da partida. A sala é pública, suporta até oito jogadores e não é um servidor dedicado; detalhes em [`ONLINE.md`](ONLINE.md).
+
+O site é servido pelo GitHub Pages a partir da branch `main` e da pasta raiz (`/(root)`).
 
 A licença do código do jogo original não estava declarada no HTML de origem e deve ser escolhida separadamente pelo dono do repositório. Parte dos efeitos veio de um pacote CC0; os MP3 enviados depois foram processados, mas seus direitos/licença não foram confirmados. Veja fontes, cortes e observações em [`SOUNDS.md`](SOUNDS.md).
 
