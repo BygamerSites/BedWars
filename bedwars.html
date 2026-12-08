@@ -310,19 +310,19 @@ function steveBodyMesh(team){
   const head=find("Cube",0),torso=find("Cube.001",1),armR=find("Cube.003",2),legL=find("Cube.004",3),armL=find("Cube.006",4),legR=find("Cube.005",5);
   if(!head||!torso||!armR||!armL||!legL||!legR)return null;
   const pivot=(parent,pos)=>{const q=new T.Group();q.position.set(pos[0],pos[1],pos[2]);parent.add(q);return q};
-  const reparent=(node,parent,offset)=>{const old=node.position.clone();node.parent.remove(node);node.position.set(old.x-offset[0],old.y-offset[1],old.z-offset[2]);parent.add(node)};
-  const up=pivot(model,[0,3.5,0]);reparent(torso,up,[0,3.5,0]);
-  const armLpivot=pivot(up,[-1.5,1.5,0]),armRpivot=pivot(up,[1.5,1.5,0]),headPivot=pivot(up,[0,2.5,0]);
-  reparent(armL,armLpivot,[-1.5,3.5,0]);reparent(armR,armRpivot,[1.5,3.5,0]);reparent(head,headPivot,[0,6,0]);
+  const reparent=(node,parent,pos)=>{node.parent.remove(node);node.position.set(pos[0],pos[1],pos[2]);parent.add(node)};
+  const up=pivot(model,[0,3.5,0]);reparent(torso,up,[0,0,0]);
+  const armLpivot=pivot(up,[-1.5,1.5,0]),armRpivot=pivot(up,[1.5,1.5,0]),headPivot=pivot(up,[0,1.5,0]);
+  reparent(armL,armLpivot,[0,-1.5,0]);reparent(armR,armRpivot,[0,-1.5,0]);reparent(head,headPivot,[0,1.25,0]);
   const legLpivot=pivot(model,[-.5,2,0]),legRpivot=pivot(model,[.5,2,0]);
-  reparent(legL,legLpivot,[-.5,.5,0]);reparent(legR,legRpivot,[.5,.5,0]);
+  reparent(legL,legLpivot,[0,-1.5,0]);reparent(legR,legRpivot,[0,-1.5,0]);
   g.scale.setScalar(.225);g.position.y=.225;
   const teamMat=new T.MeshLambertMaterial({color:TEAMS[team].c}),badge=new T.Mesh(new T.BoxGeometry(1.75,.55,.12),teamMat);badge.position.set(0,-.55,-.56);up.add(badge);
   const gear=new T.Group();up.add(gear);const gearMat=[0x8c8c91,0xb6bdc3,0x99a9c5,0x8f78c5,0x55c7d2].map(c=>new T.MeshLambertMaterial({color:c,metalness:.15,roughness:.65}));
   const chest=new T.Mesh(new T.BoxGeometry(2.05,2.2,1.1),gearMat[0]);gear.add(chest);
   const helm=new T.Mesh(new T.BoxGeometry(2.15,.65,2.15),gearMat[0]);helm.position.set(0,.95,0);headPivot.add(helm);
   const shoulders=[];for(const x of [-1.55,1.55]){const a=new T.Mesh(new T.BoxGeometry(.45,.75,1.15),gearMat[0]);a.position.set(x,1.1,0);gear.add(a);shoulders.push(a)}
-  const legs=[];for(const q of [legLpivot,legRpivot]){const a=new T.Mesh(new T.BoxGeometry(1.05,1.45,1.05),gearMat[0]);a.position.set(0,-.15,0);q.add(a);legs.push(a)}
+  const legs=[];for(const q of [legLpivot,legRpivot]){const a=new T.Mesh(new T.BoxGeometry(1.05,1.45,1.05),gearMat[0]);a.position.set(0,-1.5,0);q.add(a);legs.push(a)}
   const held=new T.Group();held.position.set(0,-3.05,.08);held.scale.setScalar(1/.225);armRpivot.add(held);
   g.userData={M,P:{up,legL:legLpivot,legR:legRpivot,armL:armLpivot,armR:armRpivot,head:headPivot},gear,chest,helm,shoulders,legs,gearMat,held,avatarKey:"",steve:true};return g;
 }
