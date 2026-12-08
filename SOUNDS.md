@@ -39,6 +39,22 @@ Os MP3 de origem foram mantidos na raiz do repositório. Os arquivos abaixo em `
 | `bed-destroy-horn.ogg` | `minecraft-raid-horn-3.mp3`, 0,13–1,90 s, com fade curto. | Alerta quando uma cama é destruída; substitui o alarme sintetizado duplicado. |
 | `respawn-totem.ogg` | `minecraft-totem-sound.mp3`, 0,69–2,55 s; nível reduzido. | Respawn do jogador local. |
 
+## Trilhas selecionáveis durante a partida
+
+As opções ficam no menu de pausa. A música do menu inicial continua usando `menu-moog-city-loop.ogg` e não muda com a escolha da partida.
+
+| Opção | Arquivo reproduzido | Faixa |
+|---|---|---|
+| Rock | `Ilyuzium_-_I_feel_like_a_monster_(mp3.pm).aac` | I Feel Like a Monster. |
+| Phonk (padrão) | `assets/audio/optimized/match-verity-loop.ogg` | Faixa atual de Verity. |
+| 8-bit | `djartmusic-the-return-of-the-8-bit-era-301292.mp3` | The Return of the 8-Bit Era. |
+| Pop | `M._Jackson_-_Billie_Jean_(mp3.pm).mp3` | Billie Jean, de Michael Jackson. |
+| Desligada | — | Sem trilha musical durante a partida. |
+
+## Efeito gerado para o jogo
+
+`assets/audio/optimized/potion-drink.mp3` é um efeito original de cerca de 1,23 s, criado para o consumo de poção. Ele não pertence ao pacote CC0 nem aos MP3 de origem listados neste inventário.
+
 ### Nível e continuidade
 
 A medição inicial encontrou `moog-city.mp3` em −8,0 LUFS e pico verdadeiro de +0,6 dBTP, acima de 0 dBFS; o ganho foi reduzido antes da exportação. `verity-intro.mp3` estava em −14,3 LUFS e com pico próximo de 0 dBTP. Os dois derivados usam headroom digital; as faixas receberam crossfade de 1,2 s para que o final se misture ao início em repetição, e o jogo faz uma transição gradual entre menu e partida. Os efeitos com transientes altos, especialmente a explosão, também foram atenuados. Os números descrevem medições técnicas; a audição no próprio navegador continua sendo a verificação final de preferência subjetiva e compatibilidade do dispositivo.
@@ -47,6 +63,6 @@ A medição inicial encontrou `moog-city.mp3` em −8,0 LUFS e pico verdadeiro d
 
 `minecraft-raid-horn-3 (1).mp3` e `minecraft-totem-sound (1).mp3` são duplicatas binárias das versões sem sufixo; somente uma fonte de cada foi usada. Não integrei `minecraft-explosion-meme-sound-effect.mp3` por ser uma variante de meme, `breaking-stone-minecraft-sound-effect.mp3` por ser longo/baixo para um toque de mineração, nem os cliques/orb de nível muito baixo ou redundantes com o clique de interface já existente. Os arquivos originais permanecem no repositório; nenhum outro MP3 recebeu declaração de licença.
 
-## Origem e direitos dos MP3 enviados
+## Origem e direitos das faixas enviadas
 
-As novas fontes foram colocadas no repositório pelo proprietário do projeto e seus nomes foram tratados como identificadores dos arquivos, não como prova de autoria ou licença. Não foi possível confirmar direitos ou autorização de redistribuição. Antes de usar as faixas ou efeitos em uma distribuição pública, confirme que você tem permissão para publicá-los. Não atribua CC0 a esses MP3: o status CC0 acima se aplica apenas ao pacote OpenGameArt.
+As novas faixas e fontes de efeitos foram colocadas no repositório pelo proprietário do projeto e seus nomes foram tratados como identificadores dos arquivos, não como prova de autoria ou licença. Não foi possível confirmar direitos ou autorização de redistribuição. Antes de usar as faixas ou efeitos em uma distribuição pública, confirme que você tem permissão para publicá-los. Não atribua CC0 a essas faixas: o status CC0 acima se aplica apenas ao pacote OpenGameArt.
