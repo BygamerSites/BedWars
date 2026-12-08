@@ -143,10 +143,10 @@ function island(cx,cz,w,d,y,top,side,deep,hole){ // topo + camadas de pedra; bas
     const m=new T.Mesh(new T.BoxGeometry(w2,h,d2),mats);m.position.set(cx,(y1+y2+1)/2,cz);scene.add(m);
     if(cut){
       const cells=[];for(let x=cx-w2/2;x<cx+w2/2;x++)for(let z=cz-d2/2;z<cz+d2/2;z++)if(!(x>=cut.x&&x<cut.x+cut.w&&z>=cut.z&&z<cut.z+cut.d))cells.push([x,z]);
-      const map=tx(tp[0]).clone();map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(1,1);
+      const map=tx(tp[0],1,1);
       const topMat=new T.MeshLambertMaterial({color:tp[1]==null?0xffffff:tp[1],map}),topGeo=new T.PlaneGeometry(1,1),tops=new T.InstancedMesh(topGeo,topMat,cells.length),o=new T.Object3D();o.rotation.x=-Math.PI/2;
-      cells.forEach(([x,z],i)=>{o.position.set(x+.5,y2+1,z+.5);o.updateMatrix();tops.setMatrixAt(i,o.matrix)});tops.instanceMatrix.needsUpdate=true;scene.add(tops);
-      const wallMap=tx(sd[0]).clone();wallMap.wrapS=wallMap.wrapT=T.RepeatWrapping;wallMap.repeat.set(1,1);
+      cells.forEach(([x,z],i)=>{o.position.set(x+.5,y2+1,z+.5);o.updateMatrix();tops.setMatrixAt(i,o.matrix)});tops.instanceMatrix.needsUpdate=true;tops.frustumCulled=false;scene.add(tops);
+      const wallMap=tx(sd[0],1,1);
       const wallMat=new T.MeshLambertMaterial({color:sd[1]==null?0xffffff:sd[1],map:wallMap,side:T.DoubleSide}),north=new T.Mesh(new T.PlaneGeometry(cut.w,1),wallMat),south=new T.Mesh(new T.PlaneGeometry(cut.w,1),wallMat),west=new T.Mesh(new T.PlaneGeometry(cut.d,1),wallMat),east=new T.Mesh(new T.PlaneGeometry(cut.d,1),wallMat);
       north.position.set(cut.x+cut.w/2,y2+.5,cut.z);south.position.set(cut.x+cut.w/2,y2+.5,cut.z+cut.d);west.rotation.y=east.rotation.y=Math.PI/2;west.position.set(cut.x,y2+.5,cut.z+cut.d/2);east.position.set(cut.x+cut.w,y2+.5,cut.z+cut.d/2);scene.add(north,south,west,east)
     }};
