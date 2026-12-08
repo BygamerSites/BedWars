@@ -76,6 +76,7 @@ canvas{display:block;width:100vw;height:100vh}
 <button class="theme-btn" data-theme="desert" onclick="selTheme('desert')">Deserto · castelo de areia</button>
 </div>
 <button id="audioToggle" class="audio-toggle" onclick="toggleSound()">Som: ligado</button>
+<button id="fullscreenToggle" class="audio-toggle" onclick="toggleFullscreen()">Tela cheia</button>
   <button onclick="start(1)">1 Jogador</button>
   <button id="bSplit" onclick="start(2)">Tela Dividida (2 jogadores)</button>
   <button onclick="playOnline()">Jogar Online (sala pública)</button>
@@ -823,8 +824,13 @@ const updHud0=updHud;updHud=function(p){const n=performance.now();if(n-(p.hudAt|
 function sprintTick(p,i){const ctrl=i===0&&(keys.ControlLeft||keys.ControlRight);
   if(!(p.f>0)||p.sneak)p.gpRun=0;                       // o analógico (L3) liga a corrida até parar de andar para frente
   p.run=(p.f>0&&!p.sneak&&!p.block&&(p.dbl||ctrl||p.gpRun))?1:0}
-function goFS(){const d=document.documentElement;if(document.fullscreenElement||!d.requestFullscreen)return;   // tela cheia + Keyboard Lock (Chrome/Edge) deixa o jogo capturar Ctrl+W
-  d.requestFullscreen().then(()=>{if(navigator.keyboard&&navigator.keyboard.lock)navigator.keyboard.lock(['KeyW','KeyA','KeyS','KeyD','KeyT','KeyN','ControlLeft','ControlRight']).catch(()=>{})}).catch(()=>{})}
+function goFS(){const d=document.documentElement;if(document.fullscreenElement||document.webkitFullscreenElement)return;   // tela cheia + Keyboard Lock (Chrome/Edge) deixa o jogo capturar Ctrl+W
+  const req=d.requestFullscreen||d.webkitRequestFullscreen;if(!req){toast('Este navegador não permite tela cheia.');return}
+  let p;try{p=req.call(d)}catch(e){toast('Não foi possível ativar a tela cheia.');return}
+  Promise.resolve(p).then(()=>{if(navigator.keyboard&&navigator.keyboard.lock)navigator.keyboard.lock(['KeyW','KeyA','KeyS','KeyD','KeyT','KeyN','ControlLeft','ControlRight']).catch(()=>{})}).catch(()=>toast('Não foi possível ativar a tela cheia.'))}
+function toggleFullscreen(){if(document.fullscreenElement||document.webkitFullscreenElement){const ex=document.exitFullscreen||document.webkitExitFullscreen;if(ex)Promise.resolve(ex.call(document)).catch(()=>{});return}goFS()}
+function syncFullscreenButton(){const b=$('fullscreenToggle');if(b)b.textContent=(document.fullscreenElement||document.webkitFullscreenElement)?'Sair da tela cheia':'Tela cheia'}
+document.addEventListener('fullscreenchange',syncFullscreenButton);document.addEventListener('webkitfullscreenchange',syncFullscreenButton);
 addEventListener('beforeunload',e=>{if(running){e.preventDefault();e.returnValue=''}});   // plano B: pede confirmação antes de fechar/recarregar
 
 /* ===== BAD WARS: menu animado, temas, nuvens e áudio ===== */
