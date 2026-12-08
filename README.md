@@ -17,10 +17,10 @@ A licença do código do jogo original não estava declarada no HTML de origem e
 ## O que mudou
 
 - Menu inicial com céu, nuvens em movimento e uma prévia rotativa do mapa selecionado, em vez da tela azul lisa e da introdução MP4 gigante embutida.
-- Mapas para 2, 4 ou 8 times, com quatro temas: clássico, tropical com coqueiros, deserto com castelo de areia e **MINEORIGINAL**, carregado do OBJ/MTL enviado.
-- MINEORIGINAL usa as ilhas reais do terreno para bases, camas, aldeões e geradores; esmeraldas, diamantes e ferro respeitam a altura do chão, com colisão do terreno.
-- Texturas recebidas aplicadas aos blocos de lã, madeira, pedra, pedregulho, terra e grama; a lã continua tingida pela cor de cada time.
-- Modelo GLB do Steve no jogador, com animações procedurais de caminhada, salto, cabeça, braços e pernas; há modelo de reserva se o GLB não carregar.
+- Mapas para 2, 4 ou 8 times, com três temas: clássico, tropical com coqueiros e deserto com castelo de areia.
+- A textura externa de pedregulho foi mantida; as outras texturas externas de blocos foram removidas.
+- Poções de velocidade, salto e força têm sprites próprios na loja, na barra rápida e nas mãos dos jogadores.
+- O modelo 3D e a textura do aldeão foram preservados em `assets/models/villager/`; o Steve importado foi removido e o avatar procedural original continua ativo.
 - Aldeões ficam acima do piso e voltados para o centro da ilha; jogadores presos em blocos são elevados automaticamente até sair da colisão.
 - Nuvens animadas na partida e alternância para ligar/desligar o áudio.
 - Efeitos CC0 e derivados dos MP3 enviados para passos, blocos, combate, coleta, itens, teleporte, respawn e explosões; `SOUNDS.md` documenta as fontes e tratamentos. Moog City toca no menu/lobby, Verity na partida, e ambas usam crossfade para repetição.
