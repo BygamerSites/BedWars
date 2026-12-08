@@ -242,8 +242,8 @@ function bodyMesh(team){const g=new T.Group(),s=.05625,tc=TEAMS[team].c,M=[],mk=
   f.fillStyle='#fff';f.fillRect(1,4,2,1);f.fillRect(5,4,2,1);f.fillStyle='#5b3fd0';f.fillRect(2,4,1,1);f.fillRect(5,4,1,1);f.fillStyle='#8d5a3b';f.fillRect(3,5,2,1);f.fillRect(2,6,4,1);
   const ft=new T.CanvasTexture(fc);ft.magFilter=ft.minFilter=T.NearestFilter;const fm=mk(0xffffff,ft);
   const bx=(w,h,d,m,x,y,z,par)=>{const b=new T.Mesh(new T.BoxGeometry(w*s,h*s,d*s),m);b.position.set(x*s,y*s,z*s);par.add(b)},pv=(x,y,par)=>{const p=new T.Group();p.position.set(x*s,y*s,0);par.add(p);return p};
-  const up=pv(0,12,g),P={up,legL:pv(-2,12,g),legR:pv(2,12,g),armL:pv(-6,12,up),armR:pv(6,12,up),head:pv(0,12,up)};   // pivôs: quadril, ombros e pescoço (modelo estilo Minecraft)
-  bx(8,12,4,tn,0,6,0,up);bx(8,8,8,[sk,sk,hr,sk,hr,fm],0,4,0,P.head);bx(8.6,2.6,8.6,tn,0,7,0,P.head);
+  const up=pv(0,12,g),P={up,upY:12*s,legL:pv(-2,12,g),legR:pv(2,12,g),armL:pv(-6,12,up),armR:pv(6,12,up),head:pv(0,12,up)};   // pivôs: quadril, ombros e pescoço (modelo estilo Minecraft)
+  bx(8,12.8,4,tn,0,5.6,0,up);bx(8,8,8,[sk,sk,hr,sk,hr,fm],0,4,0,P.head);bx(8.6,2.6,8.6,tn,0,7,0,P.head);
   [P.legL,P.legR].forEach(l=>{bx(4,9,4,td,0,-4.5,0,l);bx(4.2,3,4.2,bt,0,-10.5,0,l)});
   [P.armL,P.armR].forEach(a=>{bx(4,8,4,tn,0,-4,0,a);bx(4,4,4,sk,0,-10,0,a)});
   const gear=new T.Group();P.up.add(gear);const gearMat=[0x8c8c91,0xb6bdc3,0x99a9c5,0x8f78c5,0x55c7d2].map(c=>new T.MeshLambertMaterial({color:c,metalness:.15,roughness:.65}));
@@ -251,7 +251,7 @@ function bodyMesh(team){const g=new T.Group(),s=.05625,tc=TEAMS[team].c,M=[],mk=
   const helm=new T.Mesh(new T.BoxGeometry(.49,.18,.49),gearMat[0]);helm.position.y=.89;P.head.add(helm);
   const shoulders=[];for(const x of [-.37,.37]){const sh=new T.Mesh(new T.BoxGeometry(.2,.22,.26),gearMat[0]);sh.position.set(x,.47,0);gear.add(sh);shoulders.push(sh)}
   const legs=[];for(const x of [-2,2]){const greave=new T.Mesh(new T.BoxGeometry(.25,.4,.25),gearMat[0]);greave.position.set(x*s,-.39,0);(x<0?P.legL:P.legR).add(greave);legs.push(greave)}
-  const held=new T.Group();held.position.set(0,-.54,.02);P.armR.add(held);g.userData={M,P,gear,chest,helm,shoulders,legs,gearMat,held,avatarKey:''};return g}
+  const held=new T.Group();held.position.set(0,-.7425,-.11);P.armR.add(held);g.userData={M,P,gear,chest,helm,shoulders,legs,gearMat,held,avatarKey:''};return g}
 function avatarItem(id,p){
   const g=new T.Group(),b=(x,y,z,w,h,d,c)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshLambertMaterial({color:c}));m.position.set(x,y,z);g.add(m)};
   if(id==='sword'){const color=[0x8d5a3b,0x9e9e9e,0xd5dce0,0x42d9e8,0xa25eff][Math.max(0,Math.min(4,p.sword-4))];b(0,.18,0,.055,.38,.06,0x6d4125);b(0,.53,0,.13,.58,.07,color);b(0,.34,0,.28,.055,.1,0xd2b46b)}
@@ -271,7 +271,7 @@ function animBody(p,dt){const u=p.mesh.userData;if(!u.P)return;const P=u.P;
   const walk=Math.min(1,p.asp/4.3),sw=Math.sin(p.ph)*walk*.9*(p.sneak?.5:1),air=p.on?0:1;
   P.legL.rotation.x=sw-air*.12;P.legR.rotation.x=-sw+air*.12;P.armL.rotation.x=-sw*.8+air*.2;P.armR.rotation.x=sw*.8+air*.2;
   if(p.block)P.armR.rotation.x=1.1;if(p.swing>0)P.armR.rotation.x=1.5*Math.sin(p.swing*Math.PI)+.2;if(p.draw>0)P.armL.rotation.x=P.armR.rotation.x=1.5;
-  P.up.rotation.x=p.sneak?-.4:0;P.up.position.y=3.5+Math.sin(performance.now()*.003+(p.team||0))*.035;P.head.rotation.x=Math.max(-1,Math.min(1,p.pitch))*.9+(p.sneak?.4:0);
+  P.up.rotation.x=p.sneak?-.4:0;P.up.position.y=P.upY+Math.sin(performance.now()*.003+(p.team||0))*.035;P.head.rotation.x=Math.max(-1,Math.min(1,p.pitch))*.9+(p.sneak?.4:0);
   u.M.forEach(m=>m.emissive.setHex(p.flash>0?0xff0000:0))}
 class Pl{constructor(team,dummy){Object.assign(this,{team,dummy,pos:new T.Vector3(),vel:new T.Vector3(),kb:new T.Vector3(),yaw:0,pitch:0,hp:20,abs:0,on:false,sneak:0,block:false,sel:0,reg:0,sharp:0,sword:4,cd:0,useT:0,hitT:0,swing:0,flash:0,f:0,s:0,jump:0,hot:HOT.map(h=>({...h})),inv:{iron:0,gold:0,diamond:0,emerald:0},armor:0,tools:{},pid:0,dead:0,elim:0,left:0,slow:0,blind:0,prot:0,respT:0,remote:false,tpos:new T.Vector3()});
   this.mesh=bodyMesh(team);scene.add(this.mesh);players.push(this)}
