@@ -110,6 +110,7 @@ canvas{display:block;width:100vw;height:100vh}
   Aperte o botão vermelho brilhante no lobby para iniciar. Compre na Loja clicando no aldeão (P2 pode usar O) e proteja sua cama!<br>🎮 Xbox 360: analógico esq. andar · direito olhar · A pular · B agachar · clicar no analógico esq. correr · RT bater/quebrar · LT usar/colocar/esticar arco · LB/RB trocar item · Y espada · X loja (na loja: D-pad + A, LB/RB troca aba, B fecha). Com 1 controle em tela dividida, ele fica com o P2.<br>🏹 Arco: segure o botão de usar para esticar e solte para atirar (compre na aba Arco da loja).</small><small id="gpst">🎮 Controle: aperte um botão para detectar</small>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 /* ================= BED WARS — PARTE 1 =================
@@ -184,11 +185,14 @@ function palm(x,y,z,h=5){for(let k=0;k<h;k++)sb('log',x,y+k,z);const cy=y+h;for(
 function sandCastle(x,z){const y=TOP+1;for(let dx=-3;dx<=3;dx++)for(let dz=-3;dz<=3;dz++)if(Math.abs(dx)===3||Math.abs(dz)===3)sb('sand',x+dx,y,z+dz);
   for(const[dx,dz]of[[-3,-3],[3,-3],[-3,3],[3,3]]){for(let k=1;k<=4;k++)sb('sand',x+dx,y+k,z+dz);sb('sand',x+dx,y+5,z+dz);sb('sand',x+dx+1,y+4,z+dz);sb('sand',x+dx-1,y+4,z+dz)}
   for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)sb('sand',x+dx,y+1,z+dz);sb('sand',x,y+2,z);sb('sand',x,y+3,z);sb('sand',x,y+4,z)}
+const vendorInstances=[];let villagerModel=null;
+function mountVillager(g){if(!villagerModel)return;while(g.children.length){const o=g.children[0];g.remove(o);o.traverse?.(q=>{q.geometry?.dispose?.();if(Array.isArray(q.material))q.material.forEach(m=>m.dispose?.());else q.material?.dispose?.()})}const m=villagerModel.clone(true);m.updateMatrixWorld(true);const box=new T.Box3().setFromObject(m),size=box.getSize(new T.Vector3()),center=box.getCenter(new T.Vector3()),scale=1.85/Math.max(.001,size.y);m.scale.setScalar(scale);m.position.set(-center.x*scale,-box.min.y*scale,-center.z*scale);g.add(m);g.userData.model3d=true}
+function loadVillagerModel(){if(!T.GLTFLoader)return;new T.GLTFLoader().load('assets/models/villager/Villager.gltf',gltf=>{villagerModel=gltf.scene;vendorInstances.forEach(mountVillager)},undefined,e=>console.warn('Modelo 3D do villager não carregou; usando fallback.',e))}
 function npc(x,z,c,name){const g=new T.Group(),skin=new T.MeshLambertMaterial({color:0xb88964}),robe=new T.MeshLambertMaterial({color:name==='Loja'?0x596b78:0x645477}),trim=new T.MeshLambertMaterial({color:0xd5c296}),dark=new T.MeshLambertMaterial({color:0x343039});
   const part=(w,h,d,m,px,py,pz)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(px,py,pz);g.add(o);return o};
   part(.48,.52,.46,skin,0,1.72,0);part(.5,.12,.48,robe,0,2.04,0);part(.58,.72,.34,robe,0,1.08,0);part(.12,.54,.14,skin,-.34,1.15,0);part(.12,.54,.14,skin,.34,1.15,0);part(.19,.58,.21,dark,-.14,.42,0);part(.19,.58,.21,dark,.14,.42,0);part(.2,.13,.22,trim,0,1.68,-.238);
   const face=new T.Mesh(new T.PlaneGeometry(.42,.42),new T.MeshBasicMaterial({map:tx('villager'),transparent:true,side:T.DoubleSide}));face.position.set(0,1.72,-.236);g.add(face);
-  g.position.set(x,TOP+.02,z);g.userData={vendor:true};scene.add(g);label(name,x,TOP+2.55,z);return g}
+  g.position.set(x,TOP+.02,z);g.userData={vendor:true};scene.add(g);vendorInstances.push(g);if(villagerModel)mountVillager(g);label(name,x,TOP+2.55,z);return g}
 function castle(bx,bz,s,ux,uz,c){const h=s/2,x0=bx-h,x1=bx+h-1,z0=bz-h,z1=bz+h-1,Y=TOP+1,W='wool#'+c,tw=new Set();   // castelo de pedra: muralha com ameias, 4 torres com bandeira do time e portão virado para o centro
   [[x0,z0],[x1-2,z0],[x0,z1-2],[x1-2,z1-2]].forEach(([cx,cz])=>{
     for(let a=0;a<3;a++)for(let b=0;b<3;b++){tw.add(K(cx+a,0,cz+b));for(let k=0;k<5;k++)sb('stone',cx+a,Y+k,cz+b);if((a+b)%2===0)sb('stone',cx+a,Y+5,cz+b)}
@@ -196,6 +200,7 @@ function castle(bx,bz,s,ux,uz,c){const h=s/2,x0=bx-h,x1=bx+h-1,z0=bz-h,z1=bz+h-1
   const gate=(x,z)=>ux?(x===(ux>0?x1:x0)&&z>=bz-2&&z<=bz+1):(z===(uz>0?z1:z0)&&x>=bx-2&&x<=bx+1);
   for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){if(x!==x0&&x!==x1&&z!==z0&&z!==z1)continue;if(tw.has(K(x,0,z))||gate(x,z))continue;
     sb('stone',x,Y,z);sb('stone',x,Y+1,z);if((x+z)%2===0)sb('stone',x,Y+2,z)}}
+loadVillagerModel();
 const ring=(n,r,off)=>Array.from({length:n},(_,k)=>{const a=(off||0)+k*2*Math.PI/n;return[Math.round(r*Math.cos(a)),Math.round(r*Math.sin(a))]});
 const MAPS={ // b: bases · c: ilha central · g: ilhas de diamante · bs: tamanho das bases
   2:{b:[[-46,0],[46,0]],c:18,g:[[0,-32],[0,32]],bs:14},
