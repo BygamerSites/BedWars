@@ -516,7 +516,7 @@ const sendTo=(p,m)=>{const c=net.conns[p.pid];if(c&&c.open)c.send(m)};
 function emit(e){applyEv(e);if(net.mode==='host')bcast({t:'e',e})}            // host/solo: aplica aqui e retransmite
 function emitTo(p,e){if(!p||p.dummy)return;if(isLoc(p))applyEv(e);else sendTo(p,{t:'e',e})} // evento só para o dono
 const msg=(p,txt)=>emitTo(p,{k:'msg',txt});
-const req=(r,o)=>toHost({t:'r',r,...o});                                          // cliente -> host
+const req=(r,o={})=>toHost({...o,t:'r',r});                                       // cliente -> host; payload não pode sobrescrever o tipo
 const r2=v=>Math.round(v*100)/100;
 function updRoom(){const n=players.filter(p=>!p.dummy).length;$('room').textContent=net.code?'Sala: '+net.code+' · '+n+' jogador(es)'+(net.mode==='host'&&!started?' · compartilhe o código!':''):'';const c=$('publicChat');if(c)c.style.display=net.code==='PÚBLICA'?'block':'none'}
 function togglePublicChat(){if(net.code!=='PÚBLICA')return;$('publicChatPanel').classList.toggle('open');$('publicChat').classList.add('open');if($('publicChatPanel').classList.contains('open'))$('publicChatInput').focus()}
@@ -591,7 +591,8 @@ function beginClient(m,code){MAPSEL=m.map||4;MAPTHEME=m.theme||'classic';net.mod
 function trackRemoteFall(p,x,y,z){const grounded=supportBelow(x,y,z),wasGrounded=p.remoteGrounded;if(wasGrounded==null){p.remoteGrounded=grounded;p.fallPeak=y;return}if(grounded){if(!wasGrounded)applyFallDamage(p,(p.fallPeak??y)-y,x,y,z);p.fallPeak=y}else p.fallPeak=wasGrounded?Math.max(p.pos.y,y):Math.max(p.fallPeak??y,y);p.remoteGrounded=grounded}
 function onHostMsg(conn,m){const p=byPid(conn.pid);if(!p)return;
   if(m.t==='s'){if(p.dead)return;p.tpos.set(m.x,m.y,m.z);trackRemoteFall(p,m.x,m.y,m.z);if(!p.seen){p.pos.copy(p.tpos);p.seen=1}p.yaw=m.yaw;p.pitch=m.pitch;p.sneak=m.sn;p.block=!!m.bk;p.remoteItem=m.it||'sword'}
-  else if(m.t==='r')hostReq(p,m)}
+  else if(m.t==='r')hostReq(p,m)
+  else if(m.r==='pref'&&Number.isInteger(+m.t))hostPref(p,+m.t)}
 function hostReq(p,m){switch(m.r){
   case 'use':hostUse(p,m);break;
   case 'mine':hostMine(p,m.x,m.y,m.z);break;
@@ -600,7 +601,7 @@ function hostReq(p,m){switch(m.r){
   case 'buy':hostBuy(p,m.id);break;
   case 'upg':hostUpg(p,m.id);break;
   case 'refl':hostRefl(p,m.id);break;
-  case 'pref':hostPref(p,m.t);break;
+  case 'pref':hostPref(p,m.team);break;
   case 'chat':{if(net.code!=='PÚBLICA')break;const now=Date.now(),text=typeof m.text==='string'?m.text.trim().slice(0,180):'';if(!text||now-(p.chatAt||0)<900)break;p.chatAt=now;emit({k:'chat',pid:p.pid,text});break}
   case 'start':startMatch();break}}
 // Mensagens: host -> cliente
@@ -654,7 +655,7 @@ function applyEv(e){switch(e.k){
   case 'chat':{const p=byPid(e.pid);addPublicChatLine(p?nm(p):'Jogador',String(e.text||'').slice(0,180));break}
   case 'snd':break;
   case 'refl':{const q=projs.find(x=>x.id===e.id);if(q){q.pos.set(e.x,e.y,e.z);q.vel.set(e.vx,e.vy,e.vz);q.own=byPid(e.own);q.life=5}break}
-  case 'pv':{const p=byPid(e.pid);if(p&&!started){p.pref=e.t;setTeam(p,e.t);if(isLoc(p))markTeamPref(e.t)}break}}}
+  case 'pv':{const p=byPid(e.pid);if(p&&!started){p.pref=e.t;setTeam(p,e.t);if(isLoc(p)){markTeamPref(e.t);toast('Time alterado para '+TEAMS[e.t].n)}}break}}}
 function rmProj(id){const i=projs.findIndex(q=>q.id===id);if(i>=0){scene.remove(projs[i].m);projs.splice(i,1)}}
 function rmTnt(id){const i=tnts.findIndex(q=>q.id===id);if(i>=0){scene.remove(tnts[i].m);tnts.splice(i,1)}}
 function tntBlast(pos){const R=3.5,X=Math.floor(pos.x),Y=Math.floor(pos.y),Z=Math.floor(pos.z); // TNT quebra também Pedra do End; Obsidiana e mapa (o:1) não
@@ -934,7 +935,7 @@ function selTheme(t){MAPTHEME=t;document.querySelectorAll('#menu .theme-btn').fo
 function mkTeamSel(){const d=$('teamsel');d.innerHTML='<b>Escolha seu time:</b>';
   for(let t=0;t<NT;t++){const b=document.createElement('button');b.style.background='#'+TEAMS[t].c.toString(16).padStart(6,'0');b.textContent=TEAMS[t].n;b.dataset.team=t;b.onclick=()=>pickTeam(t);d.appendChild(b)}d.style.display='flex';const me=locals[0];if(me&&me.pref!=null)markTeamPref(me.pref)}
 function markTeamPref(t){document.querySelectorAll('#teamsel button[data-team]').forEach(b=>{b.style.outline=+b.dataset.team===+t?'3px solid white':'';b.style.outlineOffset='+1px'})}
-function pickTeam(t){const p=locals[0];if(!p||started||t<0||t>=NT)return;if(net.mode==='client')req('pref',{t});else hostPref(p,t);toast('Preferência de time: '+TEAMS[t].n)}
+function pickTeam(t){const p=locals[0];if(!p||started||t<0||t>=NT)return;if(net.mode==='client')req('pref',{team:t});else hostPref(p,t)}
 function hostPref(p,t){if(!p||started||!Number.isInteger(+t)||t<0||t>=NT)return;p.pref=+t;emit({k:'pv',pid:p.pid,t:+t})}
 let fAcc=0,fN=0;                                  // resolução adaptativa: se o FPS cair, reduz a resolução (ajuda muito na LAN/celular)
 function adapt(raw){if(raw>.25)return;fAcc+=raw;fN++;if(fAcc>=2){const f=fN/fAcc;fAcc=fN=0;
