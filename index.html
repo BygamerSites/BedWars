@@ -77,7 +77,7 @@ canvas{display:block;width:100vw;height:100vh}
 .tb{white-space:pre-line}
 .tb{position:fixed;z-index:7;width:76px;height:68px;padding:3px;border:3px solid #353535;border-top-color:#e0e0e0;border-left-color:#aaa;border-radius:2px;background:linear-gradient(#858585,#626262);box-shadow:inset 2px 2px #fff6,inset -2px -2px #3f3f3f,0 4px #262626;color:#fff;font:bold 12px monospace;line-height:1.05;text-align:center;text-shadow:1px 1px #222;display:flex;align-items:center;justify-content:center;touch-action:none;-webkit-tap-highlight-color:transparent}
 .tb.active{transform:translateY(3px);background:linear-gradient(#c0a24f,#826b31);box-shadow:inset 2px 2px #f8e6a0,inset -2px -2px #55451f,0 1px #262626}
-.tb.jump{right:14px;bottom:25px}.tb.sneak{right:98px;bottom:25px}
+.tb.jump{right:14px;bottom:25px}.tb.sneak{right:98px;bottom:25px}.tb.run{right:14px;bottom:190px}
 .tb.interact{left:50%;bottom:112px;width:min(190px,48vw);height:54px;transform:translateX(-50%);font-size:14px}
 .tb.interact.active{transform:translate(-50%,3px)}
 .mobileHelp{display:none!important}
@@ -368,7 +368,7 @@ addEventListener('mousemove',e=>{if(running&&document.pointerLockElement===cv&&l
 cv.addEventListener('click',()=>{if(running&&!isTouch){goFS();cv.requestPointerLock()}});
 
 /* ---------- Entrada: celular (joystick virtual, deslizar para olhar, botões) ---------- */
-const tj={x:0,y:0},tb={jump:0,mine:0,bowHold:0,sneak:0,tap:''};
+const tj={x:0,y:0},tb={jump:0,mine:0,bowHold:0,sneak:0,run:0,tap:''};
 function nearbyVendor(p){if(!started||ended||!p||p.dead||p.shopOpen)return null;let best=null;
   [[REG.shops[p.team],'Blocos'],[REG.upgrades[p.team],'Melhorias']].forEach(([v,tab])=>{if(!v||!v.pos)return;const d=Math.hypot(p.pos.x-v.pos[0],p.pos.z-v.pos[2]);if(d<=4.5&&(!best||d<best.d))best={tab,d}});return best}
 function updateTouchInteract(){const b=$('touchInteract');if(!b)return;const v=nearbyVendor(locals[0]);b.style.display=v?'flex':'none';if(v){b.dataset.tab=v.tab;b.textContent=v.tab==='Melhorias'?'✦ Melhorias':'🛒 Interagir'}}
@@ -385,13 +385,13 @@ function initTouch(){$('touch').style.display='block';const joy=$('joy'),kn=$('k
   cv.addEventListener('touchend',endLook);cv.addEventListener('touchcancel',endLook);
   const mkButton=(id,label,kind)=>{const d=document.createElement('button');d.type='button';d.id=id;d.className='tb '+kind;d.textContent=label;d.setAttribute('aria-label',label.replace(/\n/g,' '));document.body.appendChild(d);
     d.addEventListener('pointerdown',e=>{e.preventDefault();if(d.setPointerCapture)try{d.setPointerCapture(e.pointerId)}catch(x){};
-      if(kind==='jump'){tb.jump=1;d.classList.add('active')}else if(kind==='sneak'){tb.sneak^=1;d.classList.toggle('active',!!tb.sneak)}else if(kind==='interact'){const p=locals[0];if(p&&d.dataset.tab)openShop(p,d.dataset.tab)}});
-    const release=()=>{if(kind==='jump'){tb.jump=0;d.classList.remove('active')}};d.addEventListener('pointerup',release);d.addEventListener('pointercancel',release);d.addEventListener('lostpointercapture',release);return d};
-  mkButton('touchJump','▲\nPULAR','jump');mkButton('touchSneak','▼\nAGACHAR','sneak');mkButton('touchInteract','INTERAGIR','interact').style.display='none'}
+      if(kind==='jump'){tb.jump=1;d.classList.add('active')}else if(kind==='sneak'){tb.sneak^=1;d.classList.toggle('active',!!tb.sneak)}else if(kind==='run'){tb.run=1;d.classList.add('active')}else if(kind==='interact'){const p=locals[0];if(p&&d.dataset.tab)openShop(p,d.dataset.tab)}});
+    const release=()=>{if(kind==='jump'){tb.jump=0;d.classList.remove('active')}else if(kind==='run'){tb.run=0;d.classList.remove('active')}};d.addEventListener('pointerup',release);d.addEventListener('pointercancel',release);d.addEventListener('lostpointercapture',release);return d};
+  mkButton('touchJump','▲\nPULAR','jump');mkButton('touchSneak','▼\nAGACHAR','sneak');mkButton('touchRun','»\nCORRER','run');mkButton('touchInteract','INTERAGIR','interact').style.display='none'}
 
 /* ---------- Atualização por jogador ---------- */
 function poll(p,i,dt){const m=KM[i],d=c=>keys[c]?1:0;
-  if(isTouch&&i===0){p.f=-tj.y;p.s=tj.x;p.jump=tb.jump;p.sneak=tb.sneak;p.hitH=tb.mine;p.useH=tb.bowHold;const action=tb.tap;tb.tap='';if(action==='attack'){const shop=started?npcHit(p.eye,p.dir,p.team):null,r=ray(p.eye,p.dir,5);if(shop||(r&&r.v.t==='btn'))useItem(p);else attack(p)}else if(action==='use')useItem(p);else if(action==='bow')bowFire(p,.45)}
+  if(isTouch&&i===0){p.f=-tj.y;p.s=tj.x;p.jump=tb.jump;p.sneak=tb.sneak;p.gpRun=tb.run;p.hitH=tb.mine;p.useH=tb.bowHold;const action=tb.tap;tb.tap='';if(action==='attack'){const shop=started?npcHit(p.eye,p.dir,p.team):null,r=ray(p.eye,p.dir,5);if(shop||(r&&r.v.t==='btn'))useItem(p);else attack(p)}else if(action==='use')useItem(p);else if(action==='bow')bowFire(p,.45)}
   else{p.f=d(m.fw)-d(m.bk);p.s=d(m.rt)-d(m.lf);p.jump=d(m.jp);p.sneak=d(m.sn);p.hitH=d(m.hit)||(i===0&&mb[0]);p.useH=d(m.use)||(i===0&&mb[2]);
     if(i===1){p.yaw+=(d('KeyU')-d('KeyI'))*2*dt;p.pitch=Math.max(-1.5,Math.min(1.5,p.pitch+(d('KeyY')-d('KeyH'))*2*dt))}}
   gpApply(p,i,dt);sprintTick(p,i);
