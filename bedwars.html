@@ -154,6 +154,7 @@ TEX.cobblestone='assets/textures/cobblestone.png';TEX.grass_side=TEX.dirt;TEX.sp
 function makePixelTexture(draw){const c=document.createElement('canvas');c.width=c.height=16;const g=c.getContext('2d');draw(g);return c.toDataURL('image/png')}
 TEX.apple=makePixelTexture(g=>{g.clearRect(0,0,16,16);g.fillStyle='#8c1f22';g.fillRect(5,2,5,2);g.fillStyle='#3e7b39';g.fillRect(9,1,4,2);g.fillRect(11,3,2,2);g.fillStyle='#b6292e';g.fillRect(4,4,8,2);g.fillRect(3,6,10,5);g.fillRect(4,11,8,3);g.fillRect(6,14,4,1);g.fillStyle='#ed5550';g.fillRect(4,5,2,3);g.fillRect(6,4,2,1);g.fillStyle='#7c181d';g.fillRect(11,7,2,4)});
 TEX.sand=makePixelTexture(g=>{g.fillStyle='#d6bd83';g.fillRect(0,0,16,16);g.fillStyle='#c9ad6d';[[2,3],[11,2],[6,7],[14,9],[3,13],[9,14]].forEach(([x,y])=>g.fillRect(x,y,2,1));g.fillStyle='#ead5a0';[[7,2],[1,9],[12,13],[5,11]].forEach(([x,y])=>g.fillRect(x,y,2,1))});
+TEX.waterbucket=makePixelTexture(g=>{g.clearRect(0,0,16,16);g.fillStyle='#454b55';g.fillRect(4,2,8,2);g.fillRect(3,4,2,9);g.fillRect(11,4,2,9);g.fillRect(5,13,6,2);g.fillStyle='#aeb8c4';g.fillRect(5,4,6,2);g.fillRect(5,6,2,6);g.fillRect(9,6,2,6);g.fillRect(7,12,2,1);g.fillStyle='#258fe2';g.fillRect(7,6,2,6);g.fillRect(5,10,6,2);g.fillStyle='#d8e7f2';g.fillRect(6,7,1,2)});
 const IMG={},TC={},BM={};TEX.apple="assets/textures/golden-apple.png";TEX.egg="assets/textures/bridge-egg.png";TEX.sw7="assets/textures/netherite-sword.png";
 function img(n){if(!IMG[n]){const i=new Image();i.src=TEX[n];IMG[n]=i}return IMG[n]}
 function tx(n,rx,ry){if(!rx&&TC[n])return TC[n];const i=img(n),t=new T.Texture(i);t.magFilter=t.minFilter=T.NearestFilter;t.generateMipmaps=false;
@@ -283,13 +284,15 @@ function avatarItem(id,p){
   else if(id==='bow'){b(0,.22,0,.05,.46,.05,0x795330);b(0,.22,-.035,.015,.52,.015,0xd8d0b5)}
   else if(id==='speed'||id==='jump'||id==='strength'){const m=ip(id,.3);m.position.y=.22;g.add(m)}
   else if(id==='apple'){const m=ip('apple',.42);m.position.y=.22;g.add(m)}
+  else if(id==='waterbucket'){const m=makeWaterBucket(!p.waterPlaced);m.position.y=.22;g.add(m)}
+  else if(id==='waterbucket'){const m=makeWaterBucket(!p.waterPlaced);m.position.y=.22;g.add(m)}
   else {const c=isBlk(id)?blkColor(id,p.team):id==='fire'?0xff7b18:id==='pearl'?0x59dfe0:id==='egg'?0xf2e8c9:0xb8a06a;b(0,.18,0,.21,.23,.21,c)}
   if(id==='sword'){g.userData.enchantedParts=parts;g.userData.auraMeshes=addPurpleAura(g,purpleAuraMaterial(),1.2)}
   return g
 }
 function updateAvatar(p){
   const u=p.mesh.userData;if(!u.P)return;
-  const armor=Math.max(0,Math.min(4,p.armor|0)),slot=p.remote?(p.remoteItem||'sword'):((p.hot[p.sel]||{}).id||'sword'),key=armor+'|'+slot+'|'+p.sword+'|'+p.team,up=teamUp[p.team]||{};
+  const armor=Math.max(0,Math.min(4,p.armor|0)),slot=p.remote?(p.remoteItem||'sword'):((p.hot[p.sel]||{}).id||'sword'),key=armor+'|'+slot+'|'+p.sword+'|'+p.team+'|'+(slot==='waterbucket'&&p.waterPlaced?1:0),up=teamUp[p.team]||{};
   const armorGlow=(up.arm||0)>0;
   u.chest.visible=armor>0;u.helm.visible=armor>0;u.shoulders.forEach(x=>x.visible=armor>0);u.gear.children.forEach(x=>x.material&&x.material.color.setHex(u.gearMat[armor].color.getHex()));u.legs.forEach(x=>x.visible=armor>0);
   u.gearMat[0].emissive.setHex(armorGlow?0x6325a0:0x000000);u.gearMat[0].emissiveIntensity=armorGlow?.65:0;u.armorAuras.forEach(a=>a.visible=armorGlow);
@@ -305,15 +308,15 @@ function animBody(p,dt){const u=p.mesh.userData;if(!u.P)return;const P=u.P;
   if(p.consume){const a=Math.sin(performance.now()*.025)*.35;P.armR.rotation.x=-1.15+a;P.head.rotation.x=-.25+a*.4}if(p.block)P.armR.rotation.x=1.1;if(p.swing>0)P.armR.rotation.x=1.5*Math.sin(p.swing*Math.PI)+.2;if(p.draw>0)P.armL.rotation.x=P.armR.rotation.x=1.5;
   P.up.rotation.x=p.sneak?-.4:0;P.up.position.y=P.upY+Math.sin(performance.now()*.003+(p.team||0))*.035;P.head.rotation.x=Math.max(-1,Math.min(1,p.pitch))*.9+(p.sneak?.4:0);
   u.M.forEach(m=>m.emissive.setHex(p.flash>0?0xff0000:0))}
-class Pl{constructor(team,dummy){Object.assign(this,{team,dummy,pos:new T.Vector3(),vel:new T.Vector3(),kb:new T.Vector3(),yaw:0,pitch:0,hp:20,abs:0,on:false,fallPeak:null,remoteGrounded:null,ignoreFallDamage:false,sneak:0,block:false,sel:0,reg:0,sharp:0,sword:4,cd:0,useT:0,hitT:0,swing:0,flash:0,f:0,s:0,jump:0,hot:HOT.map(h=>({...h})),inv:{iron:0,gold:0,diamond:0,emerald:0},armor:0,tools:{},pid:0,dead:0,elim:0,left:0,slow:0,blind:0,prot:0,consume:null,respT:0,remote:false,tpos:new T.Vector3()});
+class Pl{constructor(team,dummy){Object.assign(this,{team,dummy,pos:new T.Vector3(),vel:new T.Vector3(),kb:new T.Vector3(),yaw:0,pitch:0,hp:20,abs:0,on:false,fallPeak:null,remoteGrounded:null,ignoreFallDamage:false,sneak:0,block:false,sel:0,reg:0,sharp:0,sword:4,cd:0,useT:0,hitT:0,swing:0,flash:0,f:0,s:0,jump:0,hot:HOT.map(h=>({...h})),inv:{iron:0,gold:0,diamond:0,emerald:0},armor:0,tools:{},pid:0,dead:0,elim:0,left:0,slow:0,blind:0,prot:0,consume:null,waterPlaced:false,respT:0,remote:false,tpos:new T.Vector3()});
   this.mesh=bodyMesh(team);scene.add(this.mesh);players.push(this)}
   get eye(){return new T.Vector3(this.pos.x,this.pos.y+(this.sneak?1.5:1.62),this.pos.z)}
   get dir(){const c=Math.cos(this.pitch);return new T.Vector3(-Math.sin(this.yaw)*c,Math.sin(this.pitch),-Math.cos(this.yaw)*c)}}
 
 /* ---------- Física ---------- */
 const E=.299,HH=1.8;
-function col(x,y,z){for(let a=Math.floor(x-E);a<=Math.floor(x+E);a++)for(let b=Math.floor(y+.001);b<=Math.floor(y+HH-.001);b++)for(let c=Math.floor(z-E);c<=Math.floor(z+E);c++)if(world.has(K(a,b,c)))return 1;return 0}
-function supportBelow(x,y,z){const by=Math.floor(y-.051);for(let a=Math.floor(x-E);a<=Math.floor(x+E);a++)for(let c=Math.floor(z-E);c<=Math.floor(z+E);c++)if(world.has(K(a,by,c)))return true;return false}
+function col(x,y,z){for(let a=Math.floor(x-E);a<=Math.floor(x+E);a++)for(let b=Math.floor(y+.001);b<=Math.floor(y+HH-.001);b++)for(let c=Math.floor(z-E);c<=Math.floor(z+E);c++){const v=world.get(K(a,b,c));if(v&&v.t!=='water')return 1}return 0}
+function supportBelow(x,y,z){const by=Math.floor(y-.051);for(let a=Math.floor(x-E);a<=Math.floor(x+E);a++)for(let c=Math.floor(z-E);c<=Math.floor(z+E);c++){const v=world.get(K(a,by,c));if(v&&v.t!=='water')return true}return false}
 function unburyPlayer(p,maxRise=120){if(!col(p.pos.x,p.pos.y,p.pos.z))return false;const y=p.pos.y;for(let rise=.25;rise<=maxRise;rise+=.25){p.pos.y=y+rise;if(!col(p.pos.x,p.pos.y,p.pos.z)){p.vel.y=Math.max(0,p.vel.y);p.on=false;p.fallPeak=p.pos.y;p.ignoreFallDamage=true;return true}}p.pos.y=y;return false}
 function mv(p,a,d,wasOn){const o=p.pos[a];p.pos[a]+=d;if(col(p.pos.x,p.pos.y,p.pos.z)||(p.sneak&&wasOn&&!col(p.pos.x,p.pos.y-.1,p.pos.z))){p.pos[a]=o;p.kb[a]=0}} // Shift = Ninja Bridge
 function phys(p,dt){unburyPlayer(p);const wasOn=p.on,wasGrounded=wasOn&&supportBelow(p.pos.x,p.pos.y,p.pos.z),sp=(p.sneak?1.3:p.run?6:4.3)*(p.slow>0?.55:1)*(p.speed>0?1.45:1)*(p.consume?.35:1);let ix=0,iz=0;
@@ -333,7 +336,8 @@ let dmgMul=p=>1;
 let onDeath=(p,by)=>respawn(p);
 function respawn(p){const s=p.home||REG.spawn[p.team]||[0,LOBBY_Y+1,3.5];p.pos.set(s[0],s[1],s[2]);p.vel.set(0,0,0);p.kb.set(0,0,0);p.on=true;p.fallPeak=p.pos.y;p.remoteGrounded=true;p.ignoreFallDamage=false;p.hp=20;p.abs=0;unburyPlayer(p)}
 function hurt(p,a,by){a*=dmgMul(p);if(p.abs>0){const t=Math.min(p.abs,a);p.abs-=t;a-=t}p.hp-=a;p.flash=.2;if(p.hp<=0)onDeath(p,by)}
-function applyFallDamage(p,drop){if(drop>3)hurt(p,Math.ceil(drop-3),null)}
+function waterAtFeet(x,y,z){const yy=Math.floor(y+.05);for(let a=Math.floor(x-E);a<=Math.floor(x+E);a++)for(let c=Math.floor(z-E);c<=Math.floor(z+E);c++){const v=world.get(K(a,yy,c));if(v&&v.t==='water')return{x:a,y:yy,z:c,v}}return null}
+function applyFallDamage(p,drop,x=p.pos.x,y=p.pos.y,z=p.pos.z){const w=waterAtFeet(x,y,z);if(w){if(net.mode!=='client')emit({k:'waterRemove',x:w.x,y:w.y,z:w.z,pid:w.v.owner});return}if(drop>3)hurt(p,Math.ceil(drop-3),null)}
 
 /* ---------- Combate 1.8 (sem cooldown, knockback, block-hit) ---------- */
 function attack(p){p.swing=1;if(reflectFb(p))return true;const o=p.eye,d=p.dir;let best=null,bt=3.2;
@@ -459,7 +463,7 @@ requestAnimationFrame(loop);
 const RES={iron:['Ferro','#cfd8dc'],gold:['Ouro','#ffd54f'],diamond:['Diamante','#4dd0e1'],emerald:['Esmeralda','#69f0ae']},RK=Object.keys(RES);
 // Blocos colocáveis: h = "dureza" em segundos de quebra sem ferramenta
 const BLK={wool:{n:'Lã',h:.6},wood:{n:'Madeira',c:0xa1887f,h:1.5},endstone:{n:'Pedra do End',c:0xe6e3a0,h:3},obsidian:{n:'Obsidiana',c:0x1b0f2e,h:8}};
-const ITEMN={fire:'B. de Fogo',tnt:'TNT',apple:'Maçã Dourada',pearl:'Pérola',shears:'Tesoura',pick:'Picareta',axe:'Machado',bow:'Arco',arrow:'Flecha',speed:'Poção Velocidade',jump:'Poção Super Pulo',strength:'Poção Força',egg:'Ovo de Ponte'};
+const ITEMN={fire:'B. de Fogo',tnt:'TNT',apple:'Maçã Dourada',pearl:'Pérola',shears:'Tesoura',pick:'Picareta',axe:'Machado',bow:'Arco',arrow:'Flecha',speed:'Poção Velocidade',jump:'Poção Super Pulo',strength:'Poção Força',egg:'Ovo de Ponte',waterbucket:'Balde d’água'};
 const SWORDS=['Madeira','Pedra','Ferro','Diamante','Netherita'];           // p.sword = 4..8 (níveis 1-5)
 const isBlk=id=>!!BLK[id];
 const blkColor=(id,team)=>id==='wool'?TEAMS[team].c:BLK[id].c;
@@ -472,7 +476,7 @@ const SHOP={
  'Armaduras':[{id:'a_chain',n:'Armadura de Malha',k:'armor',v:1,c:['iron',40]},{id:'a_iron',n:'Armadura de Ferro',k:'armor',v:2,c:['gold',12]},{id:'a_dia',n:'Armadura de Diamante',k:'armor',v:3,c:['emerald',6]},{id:'a_nether',n:'Armadura de Netherita · Nível 4',k:'armor',v:4,c:['emerald',10]}],
  'Ferramentas':[{id:'t_shears',n:'Tesoura (quebra Lã rápido)',k:'tool',t:'shears',c:['iron',20]},{id:'t_pick',n:'Picareta de Madeira · Nível 1',k:'tool',t:'pick',v:1,c:['iron',10]},{id:'t_pick2',n:'Melhorar picareta · Nível 2',k:'tool',t:'pick',v:2,c:['iron',20]},{id:'t_pick3',n:'Melhorar picareta · Nível 3',k:'tool',t:'pick',v:3,c:['gold',4]},{id:'t_pick4',n:'Melhorar picareta · Nível 4',k:'tool',t:'pick',v:4,c:['emerald',2]},{id:'t_axe',n:'Machado de Madeira · Nível 1',k:'tool',t:'axe',v:1,c:['iron',10]},{id:'t_axe2',n:'Melhorar machado · Nível 2',k:'tool',t:'axe',v:2,c:['iron',20]},{id:'t_axe3',n:'Melhorar machado · Nível 3',k:'tool',t:'axe',v:3,c:['gold',4]},{id:'t_axe4',n:'Melhorar machado · Nível 4',k:'tool',t:'axe',v:4,c:['emerald',2]}],
  'Utilitários':[{id:'u_fire',n:'Bola de Fogo',k:'util',t:'fire',c:['iron',40]},{id:'u_tnt',n:'TNT (explode em 4 s)',k:'util',t:'tnt',c:['gold',4]},
-                {id:'u_apple',n:'Maçã Dourada',k:'util',t:'apple',c:['gold',3]},{id:'u_pearl',n:'Pérola do Ender',k:'util',t:'pearl',c:['emerald',4]},{id:'u_speed',n:'Poção de Velocidade (20 s)',k:'util',t:'speed',c:['emerald',1]},{id:'u_jump',n:'Poção de Super Pulo (20 s)',k:'util',t:'jump',c:['emerald',1]},{id:'u_strength',n:'Poção de Força (20 s)',k:'util',t:'strength',c:['emerald',1]},{id:'u_egg',n:'Ovo de Ponte',k:'util',t:'egg',c:['emerald',2]}]};
+                {id:'u_apple',n:'Maçã Dourada',k:'util',t:'apple',c:['gold',3]},{id:'u_pearl',n:'Pérola do Ender',k:'util',t:'pearl',c:['emerald',4]},{id:'u_speed',n:'Poção de Velocidade (20 s)',k:'util',t:'speed',c:['emerald',1]},{id:'u_jump',n:'Poção de Super Pulo (20 s)',k:'util',t:'jump',c:['emerald',1]},{id:'u_strength',n:'Poção de Força (20 s)',k:'util',t:'strength',c:['emerald',1]},{id:'u_egg',n:'Ovo de Ponte',k:'util',t:'egg',c:['emerald',2]},{id:'u_waterbucket',n:'Balde d’água (MLG)',k:'util',t:'waterbucket',c:['gold',4]}]};
 const ALL={};Object.values(SHOP).flat().forEach(i=>ALL[i.id]=i);
 // Melhorias da equipe (pagas em Diamantes): c = custo de cada nível
 const UPG=[{id:'sharp',n:'Espadas Afiadas',d:'+1 de dano para toda a equipe (níveis 1–5)',c:[4,8,12,16,20]},
@@ -491,7 +495,7 @@ const teamActive=t=>players.some(p=>p.team===t&&!p.elim&&!p.left);
 const hotBase=p=>[{id:'sword',n:'Espada',q:null},...['shears','pick','axe','bow'].filter(k=>p.tools[k]).map(k=>({id:k,n:ITEMN[k],q:null}))];
 const hn=(p,it)=>it.id==='sword'?'Espada '+SWORDS[Math.max(0,p.sword-4)]:it.n;
 function giveHot(p,id,q){const h=p.hot.find(x=>x.id===id);if(h){if(q!==null)h.q+=q}else p.hot.push({id,n:ITEMN[id]||BLK[id].n,q})}
-function resetPlayer(p){p.inv={iron:0,gold:0,diamond:0,emerald:0};p.hot=HOT.map(h=>({...h}));p.sword=4;p.armor=0;p.tools={};p.speed=p.jumpBoost=p.strength=0;p.dead=0;p.elim=0;p.hp=20;p.abs=0;p.slow=p.blind=p.prot=0;p.consume=null;p.sel=0;p.on=false;p.fallPeak=null;p.remoteGrounded=null;p.ignoreFallDamage=false;p.vel.set(0,0,0);p.kb.set(0,0,0)}
+function resetPlayer(p){p.inv={iron:0,gold:0,diamond:0,emerald:0};p.hot=HOT.map(h=>({...h}));p.sword=4;p.armor=0;p.tools={};p.speed=p.jumpBoost=p.strength=0;p.dead=0;p.elim=0;p.hp=20;p.abs=0;p.slow=p.blind=p.prot=0;p.consume=null;p.waterPlaced=false;p.sel=0;p.on=false;p.fallPeak=null;p.remoteGrounded=null;p.ignoreFallDamage=false;p.vel.set(0,0,0);p.kb.set(0,0,0)}
 function setTeam(p,t){scene.remove(p.mesh);p.team=t;p.mesh=bodyMesh(t);scene.add(p.mesh);p.hs=null}
 const spawnFor=p=>{const s=p.home||REG.spawn[p.team];if(p.home)return[s[0]+(Math.random()-.5)*3,s[1],s[2]+(Math.random()-.5)*3];const[vx,vz]=REG.vd[p.team]||[0,1],q=(Math.random()-.5)*2;return[s[0]+vx*q,s[1],s[2]+vz*q]};
 const faceCenter=p=>{const b=BASES[p.team]||[0,1];p.yaw=Math.atan2(b[0],b[1]);p.pitch=0};
@@ -584,7 +588,7 @@ function joinGame(){
 function beginClient(m,code){MAPSEL=m.map||4;MAPTHEME=m.theme||'classic';net.mode='client';net.code=code;net.pid=m.pid;start(1,()=>{locals[0].pid=m.pid;m.roster.forEach(r=>{const q=mkPuppet(r.pid,r.team);q.pref=r.pref});updRoom()})}
 
 // Mensagens: cliente -> host
-function trackRemoteFall(p,x,y,z){const grounded=supportBelow(x,y,z),wasGrounded=p.remoteGrounded;if(wasGrounded==null){p.remoteGrounded=grounded;p.fallPeak=y;return}if(grounded){if(!wasGrounded)applyFallDamage(p,(p.fallPeak??y)-y);p.fallPeak=y}else p.fallPeak=wasGrounded?Math.max(p.pos.y,y):Math.max(p.fallPeak??y,y);p.remoteGrounded=grounded}
+function trackRemoteFall(p,x,y,z){const grounded=supportBelow(x,y,z),wasGrounded=p.remoteGrounded;if(wasGrounded==null){p.remoteGrounded=grounded;p.fallPeak=y;return}if(grounded){if(!wasGrounded)applyFallDamage(p,(p.fallPeak??y)-y,x,y,z);p.fallPeak=y}else p.fallPeak=wasGrounded?Math.max(p.pos.y,y):Math.max(p.fallPeak??y,y);p.remoteGrounded=grounded}
 function onHostMsg(conn,m){const p=byPid(conn.pid);if(!p)return;
   if(m.t==='s'){if(p.dead)return;p.tpos.set(m.x,m.y,m.z);trackRemoteFall(p,m.x,m.y,m.z);if(!p.seen){p.pos.copy(p.tpos);p.seen=1}p.yaw=m.yaw;p.pitch=m.pitch;p.sneak=m.sn;p.block=!!m.bk;p.remoteItem=m.it||'sword'}
   else if(m.t==='r')hostReq(p,m)}
@@ -620,6 +624,8 @@ function applyEv(e){switch(e.k){
   case 'consumeStart':{const p=byPid(e.pid);if(p){p.consume={id:e.id,t:e.d};if(isLoc(p))playSfx(e.id==='apple'?'eat':'drink',.65)}break}
   case 'consumeEnd':{const p=byPid(e.pid);if(p){const id=e.id;p.consume=null;if(id==='apple'){p.hp=Math.min(20,p.hp+4);p.abs=Math.min(8,p.abs+4)}else p[id==='speed'?'speed':id==='jump'?'jumpBoost':'strength']=20;if(id!=='apple')msg(p,'Poção ativada por 20 segundos!');syncP(p)}break}
   case 'blk':setBlock(e.x,e.y,e.z,e.c,e.t);break;
+  case 'waterPlace':if(setWaterBlock(e.x,e.y,e.z,e.pid)){const p=byPid(e.pid);if(p){p.waterPlaced=true;p.hs=null}}break;
+  case 'waterRemove':{const v=world.get(K(e.x,e.y,e.z));if(v&&v.t==='water')delBlock(e.x,e.y,e.z);const p=byPid(e.pid);if(p){p.waterPlaced=false;p.hs=null}break}
   case 'bridge':{const own=byPid(e.own),seen=new Set(),pts=e.pts||[];for(let i=0;i<pts.length;i++){const q=pts[i],pr=pts[Math.max(0,i-1)],dx=q[0]-pr[0],dz=q[2]-pr[2],len=Math.hypot(dx,dz)||1,px=-dz/len,pz=dx/len,y=Math.max(1,Math.floor(q[1])-1);for(let w=-1;w<=1;w++){const x=Math.floor(q[0]+px*w),z=Math.floor(q[2]+pz*w),k=K(x,y,z);if(seen.has(k))continue;seen.add(k);if(!world.has(k)&&!NP.has(k)&&!overlaps(x,y,z))setBlock(x,y,z,own?TEAMS[own.team].c:TEAMS[0].c,'wool')}}break}
   case 'del':delBlock(e.x,e.y,e.z);break;
   case 'bedx':{const b=REG.beds[e.team];b.alive=false;b.ms.forEach(m=>m.visible=false);const by=byPid(e.by);
@@ -730,6 +736,8 @@ function hostMine(p,x,y,z){if(p.dead||!started||ended)return;const v=world.get(K
   const tl=p.tools,mul=(v.t==='wool'&&tl.shears)?4:(v.t==='wood'&&tl.axe)?1.5+tl.axe:((v.t==='endstone'||v.t==='obsidian')&&tl.pick)?1.5+tl.pick:1;
   v.h-=.1*mul;if(v.h<=0)emit({k:'del',x,y,z})}                                         // cada golpe (0,1 s) gasta a dureza
 setBlock=function(x,y,z,c,t){t=t||'wool';const m=new T.Mesh(blkGeo,blkMat(t,c));m.position.set(x+.5,y+.5,z+.5);scene.add(m);world.set(K(x,y,z),{o:0,m,t,h:(BLK[t]||{h:1}).h})};
+function setWaterBlock(x,y,z,owner){const k=K(x,y,z),old=world.get(k);if(old&&old.t!=='water')return false;if(old)delBlock(x,y,z);const m=new T.Mesh(new T.BoxGeometry(1,1,1),new T.MeshBasicMaterial({color:0x298ce5,transparent:true,opacity:.52,depthWrite:false}));m.position.set(x+.5,y+.5,z+.5);m.renderOrder=2;scene.add(m);world.set(k,{o:0,m,t:'water',h:1,owner});return true}
+function makeWaterBucket(filled){const g=new T.Group(),metal=new T.MeshLambertMaterial({color:0x9aa5b1}),water=new T.MeshBasicMaterial({color:0x168ce0,side:T.DoubleSide});const body=new T.Mesh(new T.CylinderGeometry(.12,.18,.27,8,1,true),metal);body.position.y=.12;g.add(body);const bottom=new T.Mesh(new T.CircleGeometry(.17,8),metal);bottom.rotation.x=-Math.PI/2;bottom.position.y=-.015;g.add(bottom);const handle=new T.Mesh(new T.TorusGeometry(.12,.018,6,12),metal);handle.rotation.x=Math.PI/2;handle.position.y=.26;g.add(handle);if(filled){const top=new T.Mesh(new T.CircleGeometry(.115,8),water);top.rotation.x=-Math.PI/2;top.position.y=.255;g.add(top)}return g}
 
 /* ---------- 9. Usar itens (blocos, bola de fogo, TNT, maçã, pérola, NPCs) ---------- */
 function npcHit(o,d,team){for(const[n,tab]of[[REG.shops[team],'Blocos'],[REG.upgrades[team],'Melhorias']]){
@@ -738,10 +746,11 @@ useItem=function(p){if(p.dead||ended)return;const o=p.eye,d=p.dir,it=p.hot[p.sel
   const tab=started?npcHit(o,d,p.team):null;if(tab){openShop(p,tab);return}              // clique direito no NPC
   const r=ray(o,d,5);if(r&&r.v.t==='btn'){startMatch();return}
   if(!it||!started||it.id==='sword'||it.id==='bow'||it.id==='arrow'||(it.q!==null&&it.q<=0))return;
-  const u={id:it.id,o:[o.x,o.y,o.z],d:[d.x,d.y,d.z],b:r&&r.prev?r.prev:null};
+  const u={id:it.id,o:[o.x,o.y,o.z],d:[d.x,d.y,d.z],b:r&&r.prev?r.prev:null,target:r?[r.x,r.y,r.z]:null};
   if(net.mode==='client')req('use',u);else hostUse(p,u)};
 function hostUse(p,u){if(p.dead||ended||!started||p.consume)return;const it=p.hot.find(h=>h.id===u.id);if(!it||(it.q!==null&&it.q<=0))return;
   const spend=()=>{if(it.q!==null){it.q--;if(it.q<=0)p.hot.splice(p.hot.indexOf(it),1)}syncP(p)};
+  if(u.id==='waterbucket'){const target=u.target&&world.get(K(...u.target));if(target&&target.t==='water'){const[x,y,z]=u.target;if(Math.hypot(p.pos.x-x-.5,p.pos.y+1-y,p.pos.z-z-.5)>8)return;emit({k:'waterRemove',x,y,z,pid:target.owner});return}if(p.waterPlaced)return msg(p,'Seu balde já está vazio; recolha a água para usá-lo novamente.');if(!u.b)return;const[x,y,z]=u.b,base=world.get(K(x,y-1,z));if(y<1||y>120||world.has(K(x,y,z))||NP.has(K(x,y,z))||!base||base.t==='water'||Math.hypot(p.pos.x-x-.5,p.pos.y+1-y,p.pos.z-z-.5)>8)return;p.waterPlaced=true;emit({k:'waterPlace',x,y,z,pid:p.pid});return}
   if(isBlk(u.id)){if(!u.b)return;const[x,y,z]=u.b;
     if(world.has(K(x,y,z))||NP.has(K(x,y,z))||y<1||y>120||overlaps(x,y,z)||Math.hypot(p.pos.x-x-.5,p.pos.y+1-y,p.pos.z-z-.5)>8)return;
     spend();emit({k:'blk',x,y,z,c:blkColor(u.id,p.team),t:u.id})}
@@ -761,11 +770,12 @@ function projHit(q){if(net.mode==='client'||!q.own)return;if(q.kd==='arrow')retu
 function hostBuy(p,id){const it=ALL[id];if(!it||p.dead||!started||ended)return;const[r,n]=it.c,no=m=>msg(p,m);
   if(p.inv[r]<n)return no('Faltam '+RES[r][0]+'! (precisa de '+n+')');
   if(it.k==='sword'&&p.sword>=it.v)return no('Você já tem uma espada igual ou melhor.');
+  if(it.t==='waterbucket'&&p.hot.some(h=>h.id==='waterbucket'))return no('Você já possui um balde d’água.');
   if(it.k==='armor'&&p.armor>=it.v)return no('Você já tem uma armadura igual ou melhor.');
   if(it.k==='tool'&&(it.t==='shears'?p.tools[it.t]:+(p.tools[it.t]||0)>=(it.v||1)))return no('Você já possui este nível ou um nível superior.');
   if(it.k==='arrow'){const ar=p.hot.find(h=>h.id==='arrow');if(ar&&ar.q>=64)return no('Máximo de 64 flechas!')}p.inv[r]-=n;
   if(it.k==='blk'||it.k==='arrow')giveHot(p,it.t,it.q);else if(it.k==='sword')p.sword=it.v;else if(it.k==='armor')p.armor=it.v;
-  else if(it.k==='tool'){p.tools[it.t]=it.t==='shears'?1:(it.v||1);if(!p.hot.some(h=>h.id===it.t))giveHot(p,it.t,null)}else giveHot(p,it.t,1);
+  else if(it.k==='tool'){p.tools[it.t]=it.t==='shears'?1:(it.v||1);if(!p.hot.some(h=>h.id===it.t))giveHot(p,it.t,null)}else giveHot(p,it.t,it.t==='waterbucket'?null:1);
   syncP(p);msg(p,'Comprado: '+it.n);emitTo(p,{k:'snd',f:700,s:'purchase',it:it.k})}
 function hostUpg(p,id){const u=UPG.find(x=>x.id===id);if(!u||p.dead||!started||ended)return;const cur=teamUp[p.team],lv=cur[id];
   if(lv>=u.c.length)return msg(p,id==='trap'?'A armadilha já está armada!':'Nível máximo!');
@@ -804,7 +814,7 @@ function renderShop(p){const el=p.hud.querySelector('.shp'),sc=el.scrollTop;el.s
   let rows='';
   if(p.tab==='Melhorias'){const tu=teamUp[p.team];UPG.forEach(u=>{const lv=tu[u.id],mx=lv>=u.c.length;
     rows+='<div class="rw"><div><b>'+u.n+'</b> <small>('+lv+'/'+u.c.length+')</small><br><small>'+u.d+'</small></div><button data-u="'+u.id+'"'+(mx||p.inv.diamond<u.c[lv]?' disabled':'')+'>'+(mx?(u.id==='trap'?'Armada':'Máx.'):costTxt('diamond',u.c[lv]))+'</button></div>'})}
-  else SHOP[p.tab].forEach(it=>{const own=it.k==='sword'?p.sword>=it.v:it.k==='armor'?p.armor>=it.v:it.k==='tool'?(it.t==='shears'?!!p.tools[it.t]:+(p.tools[it.t]||0)>=(it.v||1)):0;
+  else SHOP[p.tab].forEach(it=>{const own=it.k==='sword'?p.sword>=it.v:it.k==='armor'?p.armor>=it.v:it.k==='tool'?(it.t==='shears'?!!p.tools[it.t]:+(p.tools[it.t]||0)>=(it.v||1)):it.t==='waterbucket'?p.hot.some(h=>h.id==='waterbucket'):0;
     rows+='<div class="rw"><div>'+shopIc(it)+'<b>'+it.n+'</b></div><button data-b="'+it.id+'"'+(own||p.inv[it.c[0]]<it.c[1]?' disabled':'')+'>'+(own?'Possui':costTxt(it.c[0],it.c[1]))+'</button></div>'});
   el.innerHTML='<div class="ph"><b>🛒 Loja</b><span>'+invHTML(p)+'</span><button data-x="1">✖</button></div><div class="tabs">'+
     [...Object.keys(SHOP),'Melhorias'].map(t=>'<button data-t="'+t+'" class="'+(t===p.tab?'on':'')+'">'+t+'</button>').join('')+'</div>'+rows;el.scrollTop=sc;gpShopMark(p)}
@@ -820,14 +830,14 @@ function updHud(p){const h=p.hud,key=Math.ceil(p.hp)+'|'+Math.ceil(p.abs),hp=h.q
   const sp=p.dead?(p.elim?'ELIMINADO — espectador':'Renascendo em '+Math.max(1,Math.ceil(p.respT))+' s'):'',spe=h.querySelector('.sp');if(spe.textContent!==sp)spe.textContent=sp;
   const bw=h.querySelector('.bw'),dr=p.draw||0;bw.style.display=dr>0?'block':'none';if(dr>0){bw.firstChild.style.width=dr*100+'%';bw.firstChild.style.background=dr>=1?'#69f0ae':'#ffd54f'}
   h.querySelector('.bl').style.opacity=p.blind>0?.94:0}
-function updHand(p){const it=p.hot[p.sel]||{id:'none'},id=it.id,sharp=(teamUp[p.team]||{}).sharp||0,k=id+'|'+p.sword+'|'+p.team+'|'+sharp;
+function updHand(p){const it=p.hot[p.sel]||{id:'none'},id=it.id,sharp=(teamUp[p.team]||{}).sharp||0,k=id+'|'+p.sword+'|'+p.team+'|'+sharp+'|'+(id==='waterbucket'&&p.waterPlaced?1:0);
   if(p.hs!==k){p.hs=k;p.hand.clear();let m;
     if(id==='sword'){m=ip(SW[Math.max(0,Math.min(4,p.sword-4))],.8);m.scale.x=-1;if(sharp>0)addFirstPersonAura(m)}
     else if(isBlk(id)){m=new T.Mesh(blkGeo,blkMat(id,blkColor(id,p.team)));m.scale.setScalar(.3)}
     else if(id==='bow')m=ip('bow',.75);
     else if(id==='arrow')m=box(0,0,0,.04,.04,.6,0xd7ccc8);
     else if(id==='tnt'){m=tntMesh(0,0,0);m.scale.setScalar(.32)}
-    else if(id==='fire'||id==='pearl'||id==='apple'||id==='speed'||id==='jump'||id==='strength'||id==='egg')m=ip(id,.5);
+    else if(id==='fire'||id==='pearl'||id==='apple'||id==='speed'||id==='jump'||id==='strength'||id==='egg')m=ip(id,.5);else if(id==='waterbucket')m=makeWaterBucket(!p.waterPlaced);
     else m=box(0,0,0,.1,.5,.25,0x8d6e63);
     p.hand.add(m)}
   const bl=p.block,dr=p.draw||0,sw=id==='sword';
@@ -952,7 +962,7 @@ addEventListener('beforeunload',e=>{if(running&&!allowMenuExit){e.preventDefault
 
 /* ===== BAD WARS: menu animado, temas, nuvens e áudio ===== */
 const AUDIO_OPT='assets/audio/optimized/';
-const SOUND_FILES={click:'assets/audio/ui-click.ogg',drink:'minecraft-drinking-sound-effect.mp3',step:AUDIO_OPT+'step-grass-single.ogg',stepSand:'assets/audio/step-sand.ogg',stepWood:'assets/audio/step-wood.ogg',place:AUDIO_OPT+'wood-place.ogg',breakBlock:'assets/audio/block-break.ogg',item:'assets/audio/item-use.ogg',hit:AUDIO_OPT+'sword-hit.ogg',pickup:AUDIO_OPT+'pickup-chime.ogg',ambience:'assets/audio/ambient-loop.ogg',swing:AUDIO_OPT+'sword-swing.ogg',bow:AUDIO_OPT+'bow-shot.ogg',armor:AUDIO_OPT+'armor-equip.ogg',critical:AUDIO_OPT+'critical-hit.ogg',explosion:AUDIO_OPT+'explosion.ogg',fireball:AUDIO_OPT+'ghast-fireball.ogg',mine:AUDIO_OPT+'pickaxe-hit.ogg',respawn:AUDIO_OPT+'respawn-totem.ogg',teleport:AUDIO_OPT+'teleport.ogg',bedHorn:AUDIO_OPT+'bed-destroy-horn.ogg',eat:AUDIO_OPT+'eat.ogg'};
+const SOUND_FILES={click:'assets/audio/ui-click.ogg',drink:'minecraft-drinking-sound-effect.mp3',bucket:'minecraft-waterbucket.mp3',step:AUDIO_OPT+'step-grass-single.ogg',stepSand:'assets/audio/step-sand.ogg',stepWood:'assets/audio/step-wood.ogg',place:AUDIO_OPT+'wood-place.ogg',breakBlock:'assets/audio/block-break.ogg',item:'assets/audio/item-use.ogg',hit:AUDIO_OPT+'sword-hit.ogg',pickup:AUDIO_OPT+'pickup-chime.ogg',ambience:'assets/audio/ambient-loop.ogg',swing:AUDIO_OPT+'sword-swing.ogg',bow:AUDIO_OPT+'bow-shot.ogg',armor:AUDIO_OPT+'armor-equip.ogg',critical:AUDIO_OPT+'critical-hit.ogg',explosion:AUDIO_OPT+'explosion.ogg',fireball:AUDIO_OPT+'ghast-fireball.ogg',mine:AUDIO_OPT+'pickaxe-hit.ogg',respawn:AUDIO_OPT+'respawn-totem.ogg',teleport:AUDIO_OPT+'teleport.ogg',bedHorn:AUDIO_OPT+'bed-destroy-horn.ogg',eat:AUDIO_OPT+'eat.ogg'};
 let soundEnabled=true,lastMineSound=0,musicMode='menu',musicActive=null,masterVolume=.7;
 const ambience=new Audio(SOUND_FILES.ambience);ambience.loop=true;ambience.volume=.08*masterVolume;ambience.preload='auto';
 function createMusicTrack(src,preload='none'){const a=new Audio();a.preload=preload;a.loop=true;a.volume=0;a.src=src;return a}
@@ -994,7 +1004,7 @@ const originalStart=start;start=function(n,after){const r=originalStart(n,after)
 createClouds();
 const originalUpdate=update;update=function(dt){originalUpdate(dt);driftClouds(dt)};
 const originalPoll=poll;poll=function(p,i,dt){originalPoll(p,i,dt);if(!p.shopOpen&&p.on&&(Math.abs(p.f)+Math.abs(p.s)>.1)){p.stepClock=(p.stepClock||0)+dt;if(p.stepClock>.42){p.stepClock=0;const floorBlock=world.get(K(Math.floor(p.pos.x),Math.floor(p.pos.y-.08),Math.floor(p.pos.z)));const k=floorBlock&&floorBlock.t==='wood'?'stepWood':MAPTHEME==='classic'?'step':'stepSand';playSfx(k,.36)}}else p.stepClock=0};
-const originalApplyEv=applyEv;applyEv=function(e){originalApplyEv(e);if(!e)return;if(e.k==='start'){setMusicMode('match',true);startAmbience();return}if(e.k==='win'){setMusicMode('off');stopAmbience();return}if(e.k==='reset'){stopAmbience();setMusicMode('menu',true);return}if(!soundEnabled)return;if(e.k==='blk')playSfx('place',.36);else if(e.k==='del')playSfx('breakBlock',.38);else if(e.k==='bedx')playSfx('bedHorn',.38);else if(e.k==='pk'&&isLoc(byPid(e.pid)))playSfx('pickup',.34);else if(e.k==='up')playSfx('pickup',.28);else if(e.k==='pj'&&isLoc(byPid(e.own))&&e.kd==='arrow')playSfx('bow',.34);else if(e.k==='pj'&&isLoc(byPid(e.own))&&e.kd==='fire')playSfx('fireball',.25);else if(e.k==='tnt')playSfx('item',.28);else if(e.k==='ex')playSfx('explosion',.34);else if(e.k==='tp'&&isLoc(byPid(e.pid)))playSfx('teleport',.34);else if(e.k==='resp'&&isLoc(byPid(e.pid)))playSfx('respawn',.32);else if(e.k==='snd'&&e.s==='eat')playSfx('eat',.34);else if(e.k==='snd'&&e.s==='drink')playSfx('drink',.42);else if(e.k==='snd'&&e.s==='purchase')playSfx(e.it==='armor'?'armor':'pickup',e.it==='armor'?.31:.29);else if(e.k==='snd'&&e.s==null)playSfx('critical',.34)};
+const originalApplyEv=applyEv;applyEv=function(e){originalApplyEv(e);if(!e)return;if(e.k==='start'){setMusicMode('match',true);startAmbience();return}if(e.k==='win'){setMusicMode('off');stopAmbience();return}if(e.k==='reset'){stopAmbience();setMusicMode('menu',true);return}if(!soundEnabled)return;if(e.k==='waterPlace'||e.k==='waterRemove')playSfx('bucket',.5);else if(e.k==='blk')playSfx('place',.36);else if(e.k==='del')playSfx('breakBlock',.38);else if(e.k==='bedx')playSfx('bedHorn',.38);else if(e.k==='pk'&&isLoc(byPid(e.pid)))playSfx('pickup',.34);else if(e.k==='up')playSfx('pickup',.28);else if(e.k==='pj'&&isLoc(byPid(e.own))&&e.kd==='arrow')playSfx('bow',.34);else if(e.k==='pj'&&isLoc(byPid(e.own))&&e.kd==='fire')playSfx('fireball',.25);else if(e.k==='tnt')playSfx('item',.28);else if(e.k==='ex')playSfx('explosion',.34);else if(e.k==='tp'&&isLoc(byPid(e.pid)))playSfx('teleport',.34);else if(e.k==='resp'&&isLoc(byPid(e.pid)))playSfx('respawn',.32);else if(e.k==='snd'&&e.s==='eat')playSfx('eat',.34);else if(e.k==='snd'&&e.s==='drink')playSfx('drink',.42);else if(e.k==='snd'&&e.s==='purchase')playSfx(e.it==='armor'?'armor':'pickup',e.it==='armor'?.31:.29);else if(e.k==='snd'&&e.s==null)playSfx('critical',.34)};
 const originalAttack=attack;attack=function(p){playSfx('swing',.22);const hit=originalAttack(p);if(hit)playSfx('hit',.48);return hit};
 const originalMineAt=mineAt;mineAt=function(p){const now=performance.now();if(now-lastMineSound>260){lastMineSound=now;playSfx('mine',.30)}return originalMineAt(p)};
 const originalOpenShop=openShop;openShop=function(p,tab){const was=p&&p.shopOpen;const r=originalOpenShop(p,tab);if(p&&!was&&p.shopOpen)playSfx('click',.34);return r};
