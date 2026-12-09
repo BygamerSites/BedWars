@@ -78,6 +78,15 @@ canvas{display:block;width:100vw;height:100vh}
 .tb{position:fixed;z-index:7;width:76px;height:68px;padding:3px;border:3px solid #353535;border-top-color:#e0e0e0;border-left-color:#aaa;border-radius:2px;background:linear-gradient(#858585,#626262);box-shadow:inset 2px 2px #fff6,inset -2px -2px #3f3f3f,0 4px #262626;color:#fff;font:bold 12px monospace;line-height:1.05;text-align:center;text-shadow:1px 1px #222;display:flex;align-items:center;justify-content:center;touch-action:none;-webkit-tap-highlight-color:transparent}
 .tb.active{transform:translateY(3px);background:linear-gradient(#c0a24f,#826b31);box-shadow:inset 2px 2px #f8e6a0,inset -2px -2px #55451f,0 1px #262626}
 .tb.jump{right:14px;bottom:25px}.tb.sneak{right:98px;bottom:25px}.tb.run{right:14px;bottom:190px}
+#publicChat{display:none;position:fixed;z-index:9;right:10px;top:58px;font:12px monospace;color:#fff;text-shadow:1px 1px #000}
+#publicChat.open{display:block}
+#publicChatToggle{padding:6px 9px;border:2px solid #333;background:#777;color:#fff;font:bold 12px monospace}
+#publicChatPanel{display:none;width:min(320px,88vw);max-height:38vh;margin-top:6px;background:#101820eF;border:2px solid #aaa;padding:7px;box-shadow:0 3px 12px #0009}
+#publicChatPanel.open{display:flex;flex-direction:column;gap:6px}
+#publicChatLog{height:min(220px,28vh);overflow:auto;overflow-wrap:anywhere;white-space:pre-wrap}
+#publicChatForm{display:flex;gap:4px}
+#publicChatInput{min-width:0;flex:1;padding:6px;background:#eee;color:#111;font:12px monospace}
+#publicChatForm button{padding:5px 8px;font:bold 12px monospace}
 .tb.interact{left:50%;bottom:112px;width:min(190px,48vw);height:54px;transform:translateX(-50%);font-size:14px}
 .tb.interact.active{transform:translate(-50%,3px)}
 .mobileHelp{display:none!important}
@@ -94,7 +103,7 @@ canvas{display:block;width:100vw;height:100vh}
 <canvas id="cv"></canvas><canvas id="mapPreview" aria-hidden="true"></canvas>
 <div id="introVideoLayer"><video id="iv" src="202612081941.mp4" playsinline preload="auto" aria-label="Vídeo de abertura" onended="finishIntroVideo()" onerror="finishIntroVideo()"></video><div class="intro-video-controls"><button id="introVideoPlay" type="button" onclick="playIntroVideoWithAudio()">Reproduzir com som</button><button id="introVideoAudio" type="button" style="display:none" onclick="toggleIntroVideoAudio()">Silenciar</button><button id="introVideoSkip" type="button" onclick="finishIntroVideo()">Pular vídeo</button></div></div><div id="intro"><div id="ibtn">BAD WARS<br><span>CLIQUE PARA ENTRAR</span></div></div>
 <button id="pauseBtn" aria-label="Pausar" onclick="togglePause()">Ⅱ</button>
-<div id="pause"><div class="panel"><h2>JOGO PAUSADO</h2><label>Volume geral <input id="volumeSlider" type="range" min="0" max="100" value="70" oninput="setMasterVolume(this.value/100)"></label><label for="gameMusicSelect">Música da partida<select id="gameMusicSelect" onchange="setGameMusic(this.value)"><option value="phonk" selected>Phonk — Verity (atual)</option><option value="rock">Rock — I Feel Like a Monster</option><option value="eightbit">8-bit — The Return of the 8-Bit Era</option><option value="pop">Pop — Michael Jackson (Billie Jean)</option><option value="off">Desligada</option></select></label><button id="pauseSound" onclick="toggleSound()">Som ligado/desligado</button><button onclick="toggleFullscreen()">Tela cheia / sair da tela cheia</button><button onclick="resumeGame()">Continuar</button><button onclick="returnToMenu()">Voltar à tela inicial</button></div></div><div id="teamsel"></div><div id="toast"></div><div id="sb"></div><div id="room"></div><div id="warn"></div><div id="win"></div>
+<div id="pause"><div class="panel"><h2>JOGO PAUSADO</h2><label>Volume geral <input id="volumeSlider" type="range" min="0" max="100" value="70" oninput="setMasterVolume(this.value/100)"></label><label for="gameMusicSelect">Música da partida<select id="gameMusicSelect" onchange="setGameMusic(this.value)"><option value="phonk" selected>Phonk — Verity (atual)</option><option value="rock">Rock — I Feel Like a Monster</option><option value="eightbit">8-bit — The Return of the 8-Bit Era</option><option value="pop">Pop — Michael Jackson (Billie Jean)</option><option value="off">Desligada</option></select></label><button id="pauseSound" onclick="toggleSound()">Som ligado/desligado</button><button onclick="toggleFullscreen()">Tela cheia / sair da tela cheia</button><button onclick="resumeGame()">Continuar</button><button onclick="returnToMenu()">Voltar à tela inicial</button></div></div><div id="teamsel"></div><div id="toast"></div><div id="sb"></div><div id="room"></div><div id="publicChat"><button id="publicChatToggle" type="button" onclick="togglePublicChat()">Chat público</button><div id="publicChatPanel"><div id="publicChatLog" aria-live="polite"></div><form id="publicChatForm" onsubmit="sendPublicChat(event)"><input id="publicChatInput" maxlength="180" autocomplete="off" placeholder="Mensagem (máx. 180 caracteres)"><button type="submit">Enviar</button></form></div></div><div id="warn"></div><div id="win"></div>
 <div id="touch"><div id="joy"><div id="knob"></div></div></div>
 <div id="menu">
   <h1>BAD WARS</h1>
@@ -356,7 +365,7 @@ function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;clearTime
 const keys={},mb={};
 const KM=[{fw:'KeyW',bk:'KeyS',lf:'KeyA',rt:'KeyD',jp:'Space',sn:'ShiftLeft',hit:'KeyF',use:'KeyG'},
           {fw:'ArrowUp',bk:'ArrowDown',lf:'ArrowLeft',rt:'ArrowRight',jp:'Enter',sn:'ShiftRight',hit:'KeyK',use:'KeyL',shop:'KeyO'}];
-addEventListener('keydown',e=>{keys[e.code]=1;if(!running)return;if(e.code==='Escape'){e.preventDefault();if(locals.some(p=>p.shopOpen)){locals.forEach(p=>{if(p.shopOpen)closeShop(p)});return}togglePause();return}if(paused)return;if(/Space|Arrow|Tab/.test(e.code))e.preventDefault();
+addEventListener('keydown',e=>{if(e.target&&e.target.closest&&e.target.closest('#publicChat'))return;keys[e.code]=1;if(!running)return;if(e.code==='Escape'){e.preventDefault();if(locals.some(p=>p.shopOpen)){locals.forEach(p=>{if(p.shopOpen)closeShop(p)});return}togglePause();return}if(paused)return;if(/Space|Arrow|Tab/.test(e.code))e.preventDefault();
   if(e.ctrlKey&&/^Key[WSDAFEG]$/.test(e.code))e.preventDefault();
   if(!e.repeat)KM.forEach((m,i)=>{const p=locals[i];if(p&&e.code===m.fw){const n=performance.now();if(n-(p.lastFw||0)<300)p.dbl=1;p.lastFw=n}});   // toque duplo em frente = correr
 
@@ -505,7 +514,10 @@ function emitTo(p,e){if(!p||p.dummy)return;if(isLoc(p))applyEv(e);else sendTo(p,
 const msg=(p,txt)=>emitTo(p,{k:'msg',txt});
 const req=(r,o)=>toHost({t:'r',r,...o});                                          // cliente -> host
 const r2=v=>Math.round(v*100)/100;
-function updRoom(){const n=players.filter(p=>!p.dummy).length;$('room').textContent=net.code?'Sala: '+net.code+' · '+n+' jogador(es)'+(net.mode==='host'&&!started?' · compartilhe o código!':''):''}
+function updRoom(){const n=players.filter(p=>!p.dummy).length;$('room').textContent=net.code?'Sala: '+net.code+' · '+n+' jogador(es)'+(net.mode==='host'&&!started?' · compartilhe o código!':''):'';const c=$('publicChat');if(c)c.style.display=net.code==='PÚBLICA'?'block':'none'}
+function togglePublicChat(){if(net.code!=='PÚBLICA')return;$('publicChatPanel').classList.toggle('open');$('publicChat').classList.add('open');if($('publicChatPanel').classList.contains('open'))$('publicChatInput').focus()}
+function addPublicChatLine(name,text){const log=$('publicChatLog'),line=document.createElement('div');line.textContent=name+': '+text;log.appendChild(line);while(log.childElementCount>60)log.removeChild(log.firstChild);log.scrollTop=log.scrollHeight}
+function sendPublicChat(ev){ev.preventDefault();if(net.code!=='PÚBLICA')return;const input=$('publicChatInput'),text=input.value.trim().slice(0,180);if(!text)return;input.value='';if(net.mode==='client')req('chat',{text});else if(net.mode==='host'){const p=locals[0];if(p)emit({k:'chat',pid:p.pid,text})}}
 function mkPuppet(pid,team){const p=new Pl(team||0);p.remote=true;p.pid=pid;p.pos.set(0,LOBBY_Y+1,3.5);p.tpos.copy(p.pos);return p}
 
 function rndCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ';let s='';for(let i=0;i<4;i++)s+=A[Math.random()*A.length|0];return s}
@@ -552,7 +564,7 @@ function onHostConn(conn){
   conn.on('open',()=>{
     if(started||Object.keys(net.conns).length>=15){conn.send({t:started?'started':'full'});setTimeout(()=>conn.close(),500);return}
     const pid=net.nextPid++;conn.pid=pid;net.conns[pid]=conn;const p=mkPuppet(pid);p.conn=conn;
-    conn.send({t:'welcome',map:MAPSEL,theme:MAPTHEME,pid,roster:players.filter(x=>!x.dummy&&x!==p).map(x=>({pid:x.pid,team:x.team}))});
+    conn.send({t:'welcome',map:MAPSEL,theme:MAPTHEME,pid,roster:players.filter(x=>!x.dummy&&x!==p).map(x=>({pid:x.pid,team:x.team,pref:x.pref}))});
     bcast({t:'join',pid},pid);updRoom();toast(nm(p)+' entrou na sala')});
   conn.on('data',m=>onHostMsg(conn,m));
   conn.on('close',()=>{const p=byPid(conn.pid);delete net.conns[conn.pid];if(p)dropPlayer(p)})}
@@ -569,7 +581,7 @@ function joinGame(){
     c.on('open',()=>{net.conn=c});
     c.on('data',m=>{if(m.t==='welcome'&&!ok){ok=1;beginClient(m,code)}else if(m.t==='full')fail('Sala cheia ou partida já iniciada.');else if(ok)onClientMsg(m)});
     c.on('close',()=>{if(ok){alert('Conexão com o host perdida.');running=false;location.reload()}})})}
-function beginClient(m,code){MAPSEL=m.map||4;MAPTHEME=m.theme||'classic';net.mode='client';net.code=code;net.pid=m.pid;start(1,()=>{locals[0].pid=m.pid;m.roster.forEach(r=>mkPuppet(r.pid,r.team));updRoom()})}
+function beginClient(m,code){MAPSEL=m.map||4;MAPTHEME=m.theme||'classic';net.mode='client';net.code=code;net.pid=m.pid;start(1,()=>{locals[0].pid=m.pid;m.roster.forEach(r=>{const q=mkPuppet(r.pid,r.team);q.pref=r.pref});updRoom()})}
 
 // Mensagens: cliente -> host
 function trackRemoteFall(p,x,y,z){const grounded=supportBelow(x,y,z),wasGrounded=p.remoteGrounded;if(wasGrounded==null){p.remoteGrounded=grounded;p.fallPeak=y;return}if(grounded){if(!wasGrounded)applyFallDamage(p,(p.fallPeak??y)-y);p.fallPeak=y}else p.fallPeak=wasGrounded?Math.max(p.pos.y,y):Math.max(p.fallPeak??y,y);p.remoteGrounded=grounded}
@@ -585,6 +597,7 @@ function hostReq(p,m){switch(m.r){
   case 'upg':hostUpg(p,m.id);break;
   case 'refl':hostRefl(p,m.id);break;
   case 'pref':hostPref(p,m.t);break;
+  case 'chat':{if(net.code!=='PÚBLICA')break;const now=Date.now(),text=typeof m.text==='string'?m.text.trim().slice(0,180):'';if(!text||now-(p.chatAt||0)<900)break;p.chatAt=now;emit({k:'chat',pid:p.pid,text});break}
   case 'start':startMatch();break}}
 // Mensagens: host -> cliente
 function onClientMsg(m){
@@ -632,9 +645,10 @@ function applyEv(e){switch(e.k){
   case 'win':ended=true;showWin(e.team);break;
   case 'reset':doReset();break;
   case 'msg':toast(e.txt);break;
+  case 'chat':{const p=byPid(e.pid);addPublicChatLine(p?nm(p):'Jogador',String(e.text||'').slice(0,180));break}
   case 'snd':break;
   case 'refl':{const q=projs.find(x=>x.id===e.id);if(q){q.pos.set(e.x,e.y,e.z);q.vel.set(e.vx,e.vy,e.vz);q.own=byPid(e.own);q.life=5}break}
-  case 'pv':{const p=byPid(e.pid);if(p&&!started)setTeam(p,e.t);break}}}
+  case 'pv':{const p=byPid(e.pid);if(p&&!started){p.pref=e.t;setTeam(p,e.t);if(isLoc(p))markTeamPref(e.t)}break}}}
 function rmProj(id){const i=projs.findIndex(q=>q.id===id);if(i>=0){scene.remove(projs[i].m);projs.splice(i,1)}}
 function rmTnt(id){const i=tnts.findIndex(q=>q.id===id);if(i>=0){scene.remove(tnts[i].m);tnts.splice(i,1)}}
 function tntBlast(pos){const R=3.5,X=Math.floor(pos.x),Y=Math.floor(pos.y),Z=Math.floor(pos.z); // TNT quebra também Pedra do End; Obsidiana e mapa (o:1) não
@@ -736,7 +750,7 @@ function hostUse(p,u){if(p.dead||ended||!started||p.consume)return;const it=p.ho
   else if(u.id==='bow'){const ar=p.hot.find(h=>h.id==='arrow');if(!ar||ar.q<=0||p.cd>0)return;const pw=Math.max(.2,Math.min(1,+u.pw||0)),d=new T.Vector3(...u.d).normalize(),o=new T.Vector3(...u.o);if(o.distanceTo(p.eye)>3)return;o.addScaledVector(d,.8);const v=14+34*pw;
     p.cd=.35;if(--ar.q<=0)p.hot.splice(p.hot.indexOf(ar),1);syncP(p);emit({k:'pj',id:nid++,kd:'arrow',x:o.x,y:o.y,z:o.z,vx:d.x*v,vy:d.y*v,vz:d.z*v,own:p.pid,pw})}
   else if(u.id==='tnt'){if(!u.b)return;spend();emit({k:'tnt',id:nid++,x:u.b[0]+.5,y:u.b[1]+.5,z:u.b[2]+.5,own:p.pid})}
-  else if(u.id==='apple'||['speed','jump','strength'].includes(u.id)){if(p.consume)return;if(u.id==='apple'&&p.hp>=20&&p.abs>=8)return;const secs=u.id==='apple'?1.51:1.227755;spend();p.consume={id:u.id,t:secs};emitTo(p,{k:'consumeStart',id:u.id,d:secs,pid:p.pid});syncP(p)} } // +4 vida, +2 corações de absorção
+  else if(u.id==='apple'||['speed','jump','strength'].includes(u.id)){if(p.consume)return;if(u.id==='apple'&&p.hp>=20&&p.abs>=8)return;const secs=u.id==='apple'?1.51:1.872;spend();p.consume={id:u.id,t:secs};emitTo(p,{k:'consumeStart',id:u.id,d:secs,pid:p.pid});syncP(p)} } // +4 vida, +2 corações de absorção
 function projHit(q){if(net.mode==='client'||!q.own)return;if(q.kd==='arrow')return arrowHit(q);                              // chamado pelo loop de projéteis (Parte 1)
   if(q.kd==='egg'){const pts=(q.path||[]).slice(q.bridgeSent||0);if(pts.length)emit({k:'bridge',pts,own:q.own.pid});return}
   if(q.kd==='pearl'){const b=q.vel.clone().normalize().multiplyScalar(-.4);let x=q.pos.x+b.x,y=q.pos.y+b.y,z=q.pos.z+b.z;
@@ -813,7 +827,7 @@ function updHand(p){const it=p.hot[p.sel]||{id:'none'},id=it.id,sharp=(teamUp[p.
     else if(id==='bow')m=ip('bow',.75);
     else if(id==='arrow')m=box(0,0,0,.04,.04,.6,0xd7ccc8);
     else if(id==='tnt'){m=tntMesh(0,0,0);m.scale.setScalar(.32)}
-    else if(id==='fire'||id==='pearl'||id==='apple'||id==='speed'||id==='jump'||id==='strength')m=ip(id,.5);else if(id==='egg')m=new T.Mesh(new T.SphereGeometry(.2,10,8),new T.MeshLambertMaterial({map:tx('egg')}));
+    else if(id==='fire'||id==='pearl'||id==='apple'||id==='speed'||id==='jump'||id==='strength'||id==='egg')m=ip(id,.5);
     else m=box(0,0,0,.1,.5,.25,0x8d6e63);
     p.hand.add(m)}
   const bl=p.block,dr=p.draw||0,sw=id==='sword';
@@ -908,7 +922,8 @@ function hostRefl(p,id){const q=projs.find(x=>x.id===id&&x.kd==='fire');if(!q||p
 function selMap(n){MAPSEL=n;document.querySelectorAll('#menu .mp').forEach(b=>b.classList.toggle('on',b.textContent.includes(' '+n+' ')))}
 function selTheme(t){MAPTHEME=t;document.querySelectorAll('#menu .theme-btn').forEach(b=>b.classList.toggle('on',b.dataset.theme===t))}
 function mkTeamSel(){const d=$('teamsel');d.innerHTML='<b>Escolha seu time:</b>';
-  for(let t=0;t<NT;t++){const b=document.createElement('button');b.style.background='#'+TEAMS[t].c.toString(16).padStart(6,'0');b.textContent=TEAMS[t].n;b.onclick=()=>pickTeam(t);d.appendChild(b)}d.style.display='flex'}
+  for(let t=0;t<NT;t++){const b=document.createElement('button');b.style.background='#'+TEAMS[t].c.toString(16).padStart(6,'0');b.textContent=TEAMS[t].n;b.dataset.team=t;b.onclick=()=>pickTeam(t);d.appendChild(b)}d.style.display='flex';const me=locals[0];if(me&&me.pref!=null)markTeamPref(me.pref)}
+function markTeamPref(t){document.querySelectorAll('#teamsel button[data-team]').forEach(b=>{b.style.outline=+b.dataset.team===+t?'3px solid white':'';b.style.outlineOffset='+1px'})}
 function pickTeam(t){const p=locals[0];if(!p||started||t<0||t>=NT)return;if(net.mode==='client')req('pref',{t});else hostPref(p,t);toast('Preferência de time: '+TEAMS[t].n)}
 function hostPref(p,t){if(!p||started||!Number.isInteger(+t)||t<0||t>=NT)return;p.pref=+t;emit({k:'pv',pid:p.pid,t:+t})}
 let fAcc=0,fN=0;                                  // resolução adaptativa: se o FPS cair, reduz a resolução (ajuda muito na LAN/celular)
@@ -937,7 +952,7 @@ addEventListener('beforeunload',e=>{if(running&&!allowMenuExit){e.preventDefault
 
 /* ===== BAD WARS: menu animado, temas, nuvens e áudio ===== */
 const AUDIO_OPT='assets/audio/optimized/';
-const SOUND_FILES={click:'assets/audio/ui-click.ogg',drink:'assets/audio/optimized/potion-drink.mp3',step:AUDIO_OPT+'step-grass-single.ogg',stepSand:'assets/audio/step-sand.ogg',stepWood:'assets/audio/step-wood.ogg',place:AUDIO_OPT+'wood-place.ogg',breakBlock:'assets/audio/block-break.ogg',item:'assets/audio/item-use.ogg',hit:AUDIO_OPT+'sword-hit.ogg',pickup:AUDIO_OPT+'pickup-chime.ogg',ambience:'assets/audio/ambient-loop.ogg',swing:AUDIO_OPT+'sword-swing.ogg',bow:AUDIO_OPT+'bow-shot.ogg',armor:AUDIO_OPT+'armor-equip.ogg',critical:AUDIO_OPT+'critical-hit.ogg',explosion:AUDIO_OPT+'explosion.ogg',fireball:AUDIO_OPT+'ghast-fireball.ogg',mine:AUDIO_OPT+'pickaxe-hit.ogg',respawn:AUDIO_OPT+'respawn-totem.ogg',teleport:AUDIO_OPT+'teleport.ogg',bedHorn:AUDIO_OPT+'bed-destroy-horn.ogg',eat:AUDIO_OPT+'eat.ogg'};
+const SOUND_FILES={click:'assets/audio/ui-click.ogg',drink:'minecraft-drinking-sound-effect.mp3',step:AUDIO_OPT+'step-grass-single.ogg',stepSand:'assets/audio/step-sand.ogg',stepWood:'assets/audio/step-wood.ogg',place:AUDIO_OPT+'wood-place.ogg',breakBlock:'assets/audio/block-break.ogg',item:'assets/audio/item-use.ogg',hit:AUDIO_OPT+'sword-hit.ogg',pickup:AUDIO_OPT+'pickup-chime.ogg',ambience:'assets/audio/ambient-loop.ogg',swing:AUDIO_OPT+'sword-swing.ogg',bow:AUDIO_OPT+'bow-shot.ogg',armor:AUDIO_OPT+'armor-equip.ogg',critical:AUDIO_OPT+'critical-hit.ogg',explosion:AUDIO_OPT+'explosion.ogg',fireball:AUDIO_OPT+'ghast-fireball.ogg',mine:AUDIO_OPT+'pickaxe-hit.ogg',respawn:AUDIO_OPT+'respawn-totem.ogg',teleport:AUDIO_OPT+'teleport.ogg',bedHorn:AUDIO_OPT+'bed-destroy-horn.ogg',eat:AUDIO_OPT+'eat.ogg'};
 let soundEnabled=true,lastMineSound=0,musicMode='menu',musicActive=null,masterVolume=.7;
 const ambience=new Audio(SOUND_FILES.ambience);ambience.loop=true;ambience.volume=.08*masterVolume;ambience.preload='auto';
 function createMusicTrack(src,preload='none'){const a=new Audio();a.preload=preload;a.loop=true;a.volume=0;a.src=src;return a}
