@@ -531,6 +531,7 @@ function publicNetworkError(type){
   if(type==='network')return 'A rede não conseguiu acessar o servidor de salas PeerJS (0.peerjs.com:443, WSS). Isso pode acontecer no Wi-Fi da escola. Peça à escola para liberar essa conexão. Se a sala abrir mas os jogadores não conectarem, a rede também pode bloquear WebRTC; sem um relay online, o jogo não tem rota alternativa.';
   return 'Erro ao conectar à sala pública: '+type;
 }
+function publicJoinError(){return 'Não foi possível concluir a entrada como convidado. A rede do convidado pode bloquear o servidor PeerJS (WSS para 0.peerjs.com:443) ou o WebRTC direto entre convidado e anfitrião. Peça à escola para liberar essas conexões. Sem um relay online, o jogo não tem rota alternativa.'}
 function playOnline(){
   if(typeof Peer==='undefined'){alert('PeerJS não carregou (é preciso internet para o CDN e a sinalização).');return}
   net.mode='connecting';setPublicButton('Conectando à sala pública...',true);let pr;
@@ -544,7 +545,7 @@ function playOnline(){
   });
 }
 function joinPublicRoom(attempt){
-  if(attempt>=6){net.mode='solo';net.peer=null;net.conn=null;setPublicButton('Jogar Online (sala pública)',false);alert('Não foi possível entrar na sala pública. Tente novamente em instantes.');return}
+  if(attempt>=6){net.mode='solo';net.peer=null;net.conn=null;setPublicButton('Jogar Online (sala pública)',false);alert(publicJoinError());return}
   let pr;try{pr=new Peer({debug:0})}catch(e){setTimeout(()=>joinPublicRoom(attempt+1),700);return}
   net.peer=pr;let done=false,timer;
   const retry=()=>{if(done)return;done=true;clearTimeout(timer);try{pr.destroy()}catch(e){}setTimeout(()=>joinPublicRoom(attempt+1),700)};
